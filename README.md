@@ -71,6 +71,6 @@ The Sysmon filter deliberately selects marked commands. These results demonstrat
 
 ## Author
 
-**[Atharv](https://github.com/atharv-15p)** · Individual project
+**[Atharv Padile](https://github.com/atharv-15p)** ·
 
 Project contributions include lab setup, detection testing and tuning, alert investigation, and documentation.
