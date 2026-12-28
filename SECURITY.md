@@ -1,0 +1,16 @@
+# Lab safety and data handling
+
+Use a clean Windows lab endpoint that you control. Review the scripts before granting administrator privileges. The endpoint installer adds two persistent services and restricts log collection for this exercise. The stack uses upstream example credentials and publishes ports only on loopback. Other users and processes on the same machine may still reach them. Do not expose these services to a network.
+
+## Before sharing files
+
+- Keep `.lab/` private. It holds downloaded software, configuration, passwords, certificates and keys.
+- Keep `evidence/` private. Raw alerts and Windows logs can identify accounts, hosts and commands.
+- Inspect images before copying them into `screenshots/`. Check browser tabs, user names, IP addresses, command arguments and file paths. Existing screenshots contain lab timestamps, process identifiers and software paths.
+- Check `git diff --cached --name-only` and `git diff --cached` before each commit. Git ignore rules do not protect files already tracked.
+
+If a credential is exposed, revoke or rotate it promptly. Removing it from a later commit leaves earlier history intact. Avoid posting secrets or raw logs in public issues.
+
+## Third-party software
+
+The setup downloads Wazuh and Microsoft Sysmon separately. Review the [Wazuh Docker repository](https://github.com/wazuh/wazuh-docker/tree/v4.14.5) and [Sysinternals license](https://learn.microsoft.com/sysinternals/license-terms) before deployment.

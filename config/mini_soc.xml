@@ -1,0 +1,20 @@
+<group name="windows,sysmon,mini_soc,">
+  <rule id="110101" level="3">
+    <if_sid>61603,92052</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\cmd\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\becho\s+MiniSOC-Shell\b</field>
+    <description>Mini SOC lab - command shell printed test marker</description>
+  </rule>
+  <rule id="110102" level="5">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(?:powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\bWrite-Output\s+MiniSOC-Script\b</field>
+    <description>Mini SOC lab - PowerShell output test</description>
+  </rule>
+  <rule id="110103" level="4">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\findstr\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/L\s+MiniSOC-Text\b</field>
+    <description>Mini SOC lab - literal text search test</description>
+  </rule>
+</group>

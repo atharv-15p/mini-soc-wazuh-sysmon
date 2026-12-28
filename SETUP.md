@@ -1,0 +1,58 @@
+# Setup and validation
+
+This single-PC exercise follows three harmless Windows processes from creation through alert review. A fourth process checks that the rules exclude unrelated commands. The marker strings make the experiment repeatable. These rules do not detect arbitrary attacks.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Windows
+    P[Four test processes] --> S[Sysmon process filter]
+    S -->|Event ID 1| E[Operational log]
+    E --> A[Wazuh agent]
+  end
+  subgraph Docker Desktop
+    M[Wazuh manager] -->|Filebeat| I[Indexer]
+    I --> D[Dashboard]
+    M -->|Agent status| D
+  end
+  A -->|1515 enrollment and 1514 events| M
+  D -->|HTTPS 8443| B[Local browser]
+```
+
+## Run on Windows x64
+
+Use PowerShell 7 (pwsh) in the repository root, Git and Docker Desktop with Linux containers. Allow several GB for images and extra space for logs. Keep Docker running while testing. This lab uses the official [single-node stack pinned to 4.14.5](https://github.com/wazuh/wazuh-docker/tree/v4.14.5/single-node) and matching agent. Keep the default lab credentials private and the ports on loopback. Use a trusted, single-user PC.
+
+1. Run the following once for initial deployment. Check validates the generated Compose file. Start generates certificates on first use, launches the stack, validates the manager rules and restarts the manager.
+
+```powershell
+.\Lab.ps1 Check
+.\Lab.ps1 Start
+```
+
+2. On a clean endpoint only, review [Microsoft's terms](https://learn.microsoft.com/sysinternals/license-terms). If accepted, run the following once in an administrator PowerShell 7 session. This installs two persistent services, backs up the new agent configuration and restricts its local log input to Sysmon process creation. It stops if it finds an existing installation. For an already managed PC, use a separate clean lab instead of replacing its policy.
+
+```powershell
+.\Endpoint.ps1 -AcceptSysmonLicense
+```
+
+3. Run `.\Lab.ps1 Status` until MiniSOC-Win is Active. Visit [the local dashboard](https://127.0.0.1:8443). Expect a lab certificate warning on this address. The username is **admin**. Read INDEXER_PASSWORD from the manager section of `.lab/wazuh-docker/single-node/lab.yml` privately.
+4. Run `.\Test-Events.ps1` in administrator PowerShell 7 and check for four records. After ingestion run `.\Lab.ps1 Evidence`. This saves custom alerts from the last 5,000 current manager log entries. Use the event time and process GUID to distinguish runs.
+5. In Discover, choose `wazuh-alerts-*`,, select the last 15 minutes and search `agent.name:"MiniSOC-Win" AND (rule.id:110101 OR rule.id:110102 OR rule.id:110103)`. Expand each result and compare its data.win.eventdata fields with the CSV. Review [the use cases](Detections.md).
+6. After editing config/mini_soc.xml run `.\Lab.ps1 Rules` and repeat the tests. Stop containers with `.\Lab.ps1 Stop`. Start resumes with the same volumes. Windows services stay installed. To retire the lab, uninstall Wazuh Agent from Installed Apps and run `& .\.lab\Sysmon\Sysmon64.exe -u` as administrator if installed by this lab.
+
+## Troubleshooting
+
+- If the dashboard is starting, wait a few minutes. Inspect logs from .lab/wazuh-docker/single-node with `docker compose -p minisoc -f lab.yml logs --tail 60`. For an indexer memory map error, check Docker's Linux vm.max_map_count against the minimum in that error.
+- For a missing agent, check ports 1514 and 1515 with Test-NetConnection against 127.0.0.1 and inspect the agent's ossec.log under Program Files (x86)\ossec-agent.
+- For missing local records, check Event Viewer under Applications and Services Logs → Microsoft → Windows → Sysmon → Operational. For missing manager alerts, check the agent channel, rule validation and agent connection. For indexed results missing only in the browser, check the time filter and Filebeat logs.
+- Keep .lab and evidence private. They can include keys, account names and command lines. Share reviewed, redacted evidence only.
+
+[Sysmon event reference](https://learn.microsoft.com/sysinternals/downloads/sysmon) · [Wazuh custom rules](https://documentation.wazuh.com/current/user-manual/ruleset/rules/custom.html)
+
+## Verify evidence
+
+Run `.\Check-Rules.ps1` for fast pattern tests. For live confirmation run `.\Review.ps1` after Evidence. It reads the newest CSV and JSONL, requires one matching alert for each positive GUID, checks the control and writes local HTML views. If it fails, check the first failing rule and compare the same run's GUIDs before retrying. The JSONL can contain earlier runs.
+
+To regenerate images on a Windows PC with Python and Edge, run `python -m pip install --target .lab/browser playwright` once, then `python Screenshots.py`. The numbered images show the local evidence viewer. The dashboard image uses Wazuh Discover. Check its time filter and results before sharing. Verify-Endpoint.ps1 is an optional administrator diagnostic that can restart the lab agent, log its status privately and run the tests.
