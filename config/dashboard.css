@@ -1,0 +1,53 @@
+/* Mini SOC | Wazuh 4.14.5. Leave severity, status and chart data colors intact. */
+:root {
+  --soc-night: #081728;
+  --soc-panel: #10273e;
+  --soc-raised: #173852;
+  --soc-line: #30516a;
+  --soc-ink: #f1f6ff;
+  --soc-muted: #bccde0;
+  --soc-mint: #60ebcd;
+}
+html body, #osd-body, .osdAppWrapper, .application, .app-wrapper,
+.euiPage, .euiPageBody, .euiPageContent, .dscAppWrapper, .dscPage {
+  background-color: var(--soc-night) !important;
+  color: var(--soc-ink) !important;
+}
+.euiHeader, .euiPanel, .euiPopover__panel, .euiFlyout, .euiModal,
+.euiNavDrawer, .euiTable, .euiTableHeader, .euiTableRow, .euiDataGridRowCell,
+.dscSidebar, .dscResults, .dscTable, .dscTable th, .dscTable td, .dscCanvas {
+  background-color: var(--soc-panel) !important;
+  border-color: var(--soc-line) !important;
+}
+.euiHeader { border-bottom: 2px solid #327178 !important }
+.euiHeader .euiBreadcrumb:last-child, .euiBadge--hollow, .euiTableRow:hover,
+.dscTable tr:hover td { background-color: var(--soc-raised) !important }
+.euiLink--primary, .euiButtonEmpty--primary, .euiButtonIcon--primary,
+.euiTab-isSelected, .euiHeader .euiBreadcrumb, .euiButton--primary:not(.euiButton--fill):enabled {
+  color: var(--soc-mint) !important;
+}
+.euiButton--primary:enabled { border-color: var(--soc-mint) !important }
+.euiButton--primary.euiButton--fill:enabled {
+  background: var(--soc-mint) !important;
+  color: var(--soc-night) !important;
+}
+.euiFieldText, .euiFieldSearch, .euiFieldNumber, .euiFormControlLayout,
+.euiSuperDatePicker__flexWrapper, .euiDatePickerRange, .euiSelect, .euiTextArea {
+  background-color: var(--soc-night) !important;
+  color: var(--soc-ink) !important;
+  border-color: var(--soc-line) !important;
+}
+.euiTextColor--subdued, .euiText--subdued { color: var(--soc-muted) !important }
+:focus-visible { outline-color: var(--soc-mint) !important }
+/* Give timestamp and rule ID separate space in Discover's compact table. */
+.dscTable tr > td, .kbn-table tr > td, table:has(.kbnDocTableCell) tr > td {
+  line-height: 1.5 !important;
+  padding-block: 11px !important;
+}
+.dscTable tr > td:nth-child(2), .kbn-table tr > td:nth-child(2),
+table:has(.kbnDocTableCell) tr > td:nth-child(2) { min-width: 224px }
+.dscTable td *, .kbn-table td *, .kbnDocTableCell {
+  word-break: normal !important;
+  overflow-wrap: anywhere !important;
+}
+.dscTable th, .kbn-table th { color: var(--soc-mint) !important }

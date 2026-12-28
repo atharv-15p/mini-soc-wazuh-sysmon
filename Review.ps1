@@ -27,12 +27,17 @@ foreach ($key in 'Shell','Script','Text','Control') {
     }
     $id=$hit.rule.id
     @"
-<!doctype html><meta charset="utf-8"><title>Alert $id</title>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alert $id</title>
 <style>
-body{margin:0;background:#eff3f6;color:#142c43;font:20px 'Segoe UI'}
-header{background:#102b42;color:white;padding:24px 54px;font-weight:600;letter-spacing:2px}
-main{margin:35px 54px} b{color:#00695f} h1{font-size:32px;margin:12px 0 24px}
-table{background:white;border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #dde5eb;padding:14px 20px;text-align:left}th{width:210px;color:#435f73}td{font:18px Consolas;overflow-wrap:anywhere}footer{margin-top:22px;font-size:16px;color:#435f73}
+body{margin:0;background:#081728;color:#f1f6ff;font:20px 'Segoe UI',sans-serif;color-scheme:dark}
+header{background:#10273e;border-bottom:1px solid #327178;padding:24px 4%;font-weight:600;letter-spacing:2px}
+header:before{content:'';display:inline-block;width:14px;height:14px;margin-right:18px;background:#60ebcd;border-radius:50%;box-shadow:0 0 0 5px #215653}
+main{margin:35px 4%} b{color:#60ebcd;font:700 19px Consolas,monospace;letter-spacing:1px} h1{font-size:32px;margin:12px 0 24px}
+table{background:#10273e;border-spacing:0;width:100%;border-radius:12px;overflow:hidden}
+td,th{border-bottom:1px solid #28485f;padding:14px 20px;text-align:left}th{width:210px;color:#bccde0}
+td{font:18px Consolas,monospace;overflow-wrap:anywhere}tr:nth-child(4) td{color:#60ebcd}
+tr:hover{background:#173852}footer{margin-top:22px;font-size:16px;color:#bccde0}
+@media(max-width:720px){td,th{display:block;width:auto;padding:10px 14px}th{border:none;padding-bottom:0}h1{font-size:25px}}
 </style>
 <header>MINI SOC &nbsp; / &nbsp; WAZUH ALERT REVIEW</header>
 <main><b>RULE $id &nbsp; &middot; &nbsp; LEVEL $($hit.rule.level) &nbsp; &middot; &nbsp; SYSMON EVENT 1</b>

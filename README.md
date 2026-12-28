@@ -2,7 +2,7 @@
 
 # Mini SOC with Wazuh and Sysmon
 
-[Watch the 42-second demo](media/demo.mp4) · [Download v1.0.0](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/tag/v1.0.0) · [Setup guide](SETUP.md) · [Incident report](Incident-Report.md)
+[Watch the 42-second demo](media/demo.mp4) · [Download v1.1.0](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/tag/v1.1.0) · [Setup guide](SETUP.md) · [Incident report](Incident-Report.md)
 
 A Windows endpoint sends Sysmon process creation events to a local Wazuh stack. This lab follows four harmless commands from the Windows event log to the dashboard and checks which ones trigger custom rules.
 
@@ -15,6 +15,8 @@ A Windows endpoint sends Sysmon process creation events to a local Wazuh stack. 
 The Windows agent enrolls over TCP 1515 and forwards events over TCP 1514. The manager evaluates the [custom rules](config/mini_soc.xml). Filebeat sends alerts to the indexer, and Discover queries them through the dashboard. All three published ports bind to localhost.
 
 ## Demo and screenshots
+
+The dashboard and evidence viewer use the same navy and mint palette as the banner. [Enable the theme or restore the stock dashboard](SETUP.md#navy-and-mint-theme).
 
 The [silent walkthrough](media/demo.mp4) uses captured evidence from one test run. At 0:14, see the three hits in Discover. At 0:21, follow a PowerShell process by GUID. At 0:28, see how the shell rule changed.
 

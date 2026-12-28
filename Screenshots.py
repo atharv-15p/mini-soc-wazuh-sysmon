@@ -15,7 +15,7 @@ config = (root / ".lab/wazuh-docker/single-node/lab.yml").read_text()
 password = re.search(r"INDEXER_PASSWORD=([^\r\n]+)", config)[1].strip()
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=True)
-    page = browser.new_page(viewport={"width": 1360, "height": 900}, ignore_https_errors=True)
+    page = browser.new_page(viewport={"width": 1560, "height": 900}, ignore_https_errors=True)
     for report in out.glob("1101??.html"):
         page.goto(report.as_uri())
         page.screenshot(path=report.with_suffix(".png"), full_page=True)

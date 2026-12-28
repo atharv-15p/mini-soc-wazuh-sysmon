@@ -1,5 +1,15 @@
 # Release notes
 
+## v1.1.0 · Navy and mint dashboard
+
+Individual project by **Atharv**.
+
+- Match the Wazuh dashboard and alert reports to the Mini SOC banner.
+- View four refreshed screenshots and a 42-second walkthrough of the verified test run.
+- Apply the theme with `.\Lab.ps1 Theme` on an existing running lab. Restore the default dashboard with `.\Lab.ps1 StockTheme`.
+
+Extract the ZIP and follow SETUP.md for a new deployment. The dashboard theme targets Wazuh 4.14.5. The detection rules and the original test results are unchanged.
+
 ## v1.0.0 · Mini SOC with Wazuh and Sysmon
 
 Individual project by **Atharv**.
