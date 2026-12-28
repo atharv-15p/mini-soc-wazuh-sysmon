@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
-$folder=Join-Path $PSScriptRoot evidence
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$folder=Join-Path $repoRoot evidence
 $local=Import-Csv (Get-ChildItem $folder -Filter *.csv | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 $alerts=Get-Content (Get-ChildItem $folder -Filter *.jsonl | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName | ForEach-Object { $_ | ConvertFrom-Json }
 $rules=@{Shell='110101'; Script='110102'; Text='110103'; Control='none'}

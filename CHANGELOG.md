@@ -1,5 +1,15 @@
 # Release notes
 
+## v1.2.0 · Repository organization and automated checks
+
+- Find the setup guide in docs/Setup.md, operational tools in scripts/ and verification tools in tests/. Run commands from the repository root.
+- Browse the navy and mint screenshots, architecture diagram and demo under assets/.
+- Review the MITRE ATT&CK context for the two shell tests and the limitations of the Findstr exercise.
+- Run offline syntax, rule and documentation checks locally or through GitHub Actions.
+- Original project files now carry the MIT license, copyright 2026 Atharv.
+
+Existing installations can keep their current deployment folder. Avoid starting a second stack against the same ports.
+
 ## v1.1.0 · Navy and mint dashboard
 
 Individual project by **Atharv**.

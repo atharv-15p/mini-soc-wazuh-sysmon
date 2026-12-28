@@ -5,7 +5,7 @@ import csv
 from datetime import datetime, timedelta
 from pathlib import Path
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / ".lab/browser"))
 from playwright.sync_api import sync_playwright
 

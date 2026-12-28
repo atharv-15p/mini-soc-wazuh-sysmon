@@ -1,0 +1,17 @@
+name: Lab checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check PowerShell syntax, XML and detection patterns
+        shell: pwsh
+        run: ./tests/Validate.ps1
+      - name: Check documentation links and Python syntax
+        run: python tests/check_docs.py

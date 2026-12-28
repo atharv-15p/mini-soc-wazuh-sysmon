@@ -6,7 +6,7 @@ Use a clean Windows lab endpoint that you control. Review the scripts before gra
 
 - Keep `.lab/` private. It holds downloaded software, configuration, passwords, certificates and keys.
 - Keep `evidence/` private. Raw alerts and Windows logs can identify accounts, hosts and commands.
-- Inspect images before copying them into `screenshots/`. Check browser tabs, user names, IP addresses, command arguments and file paths. Existing screenshots contain lab timestamps, process identifiers and software paths.
+- Inspect images before copying them into `assets/screenshots/`. Check browser tabs, user names, IP addresses, command arguments and file paths. Existing screenshots contain lab timestamps, process identifiers and software paths.
 - Check `git diff --cached --name-only` and `git diff --cached` before each commit. Git ignore rules do not protect files already tracked.
 
 If a credential is exposed, revoke or rotate it promptly. Removing it from a later commit leaves earlier history intact. Avoid posting secrets or raw logs in public issues.

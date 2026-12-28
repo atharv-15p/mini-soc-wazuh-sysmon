@@ -1,5 +1,15 @@
 # Detection and investigation guide
 
+## MITRE ATT&CK context
+
+| Test | Technique context | Evidence and limit |
+| --- | --- | --- |
+| 110101 | [T1059.003 · Windows Command Shell](https://attack.mitre.org/techniques/T1059/003/) | The event records a marked cmd.exe command. The control also uses cmd.exe. |
+| 110102 | [T1059.001 · PowerShell](https://attack.mitre.org/techniques/T1059/001/) | The marked Write-Output invocation exercises command-line visibility. |
+| 110103 | Unmapped | Findstr reads a supplied line. This test provides no evidence of file discovery or collection. |
+
+These mappings identify the interpreters used in the exercise. A marker match alone cannot establish malicious intent or technique-wide detection coverage.
+
 The rules use Wazuh rule 61603 for Sysmon process creation. The shell rule also accepts 92052 because Wazuh classified cmd.exe launched from this PowerShell host as having an unusual parent. The severity values are lab priorities. A command line records the requested action. It cannot prove what the program printed or whether it succeeded.
 
 ## 110101 · Command shell · Level 3

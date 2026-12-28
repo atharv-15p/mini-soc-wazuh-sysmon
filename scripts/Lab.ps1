@@ -1,10 +1,11 @@
 param([ValidateSet('Check','Start','Stop','Status','Rules','Evidence','Theme','StockTheme')]$Action='Check')
 $ErrorActionPreference='Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
 function Invoke-LabDocker {
     & docker @args
     if ($LASTEXITCODE) { throw "Docker failed ($LASTEXITCODE). Check Docker Desktop and the output above." }
 }
-Push-Location $PSScriptRoot
+Push-Location $repoRoot
 try {
     if (!(Test-Path .lab/wazuh-docker)) {
         git -c core.autocrlf=false clone --branch v4.14.5 --depth 1 https://github.com/wazuh/wazuh-docker.git .lab/wazuh-docker
@@ -22,7 +23,7 @@ try {
         if ($Action -in 'Theme','Start') {
             $stock=Invoke-LabDocker run --rm --network none --entrypoint cat wazuh/wazuh-dashboard:4.14.5 $styles
             $template=$stock -join "`n"
-            $css=Get-Content (Join-Path $PSScriptRoot config/dashboard.css) -Raw
+            $css=Get-Content (Join-Path $repoRoot config/dashboard.css) -Raw
             if (!$template.Contains(':root {') -or $css.Contains('`') -or $css.Contains('${') -or $css -match '<') {
                 throw 'Unexpected dashboard template or CSS. Use StockTheme to revert.'
             }
@@ -49,7 +50,7 @@ try {
         'Stop' { Invoke-LabDocker @compose stop; return }
         'Status' { Invoke-LabDocker @compose ps; Invoke-LabDocker @compose exec -T wazuh.manager /var/ossec/bin/agent_control -l; return }
         'Evidence' {
-            $dir=Join-Path $PSScriptRoot evidence
+            $dir=Join-Path $repoRoot evidence
             New-Item -ItemType Directory -Force $dir | Out-Null
             $lines=Invoke-LabDocker @compose exec -T wazuh.manager tail -n 5000 /var/ossec/logs/alerts/alerts.json
             $hits=foreach ($line in $lines) {
@@ -71,7 +72,7 @@ try {
             Start-Sleep 25
         }
     }
-    $src=Join-Path $PSScriptRoot config/mini_soc.xml
+    $src=Join-Path $repoRoot config/mini_soc.xml
     Invoke-LabDocker @compose cp $src wazuh.manager:/tmp/mini_soc.xml
     Invoke-LabDocker @compose exec -T -u root wazuh.manager sh -ec 'cd /var/ossec/etc/rules; if test -f mini_soc.xml; then cp -p mini_soc.xml /tmp/previous.xml; else rm -f /tmp/previous.xml; fi; install -m 640 -o root -g wazuh /tmp/mini_soc.xml mini_soc.xml; if ! /var/ossec/bin/wazuh-analysisd -t; then rm -f mini_soc.xml; if test -f /tmp/previous.xml; then cp -p /tmp/previous.xml mini_soc.xml; fi; exit 1; fi'
     Invoke-LabDocker @compose restart wazuh.manager

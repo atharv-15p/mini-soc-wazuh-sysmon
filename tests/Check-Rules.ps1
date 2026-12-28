@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
-$rules=([xml](Get-Content "$PSScriptRoot/config/mini_soc.xml" -Raw)).group.rule
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$rules=([xml](Get-Content "$repoRoot/config/mini_soc.xml" -Raw)).group.rule
 $cases=@(
     @('cmd.exe','/d /c echo MiniSOC-Shell','110101'),
     @('powershell.exe','-Command "Write-Output MiniSOC-Script"','110102'),

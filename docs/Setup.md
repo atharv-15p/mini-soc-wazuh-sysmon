@@ -27,20 +27,20 @@ Use PowerShell 7 (pwsh) in the repository root, Git and Docker Desktop with Linu
 1. Run the following once for initial deployment. Check validates the generated Compose file. Start generates certificates on first use, launches the stack, validates the manager rules and restarts the manager.
 
 ```powershell
-.\Lab.ps1 Check
-.\Lab.ps1 Start
+.\scripts\Lab.ps1 Check
+.\scripts\Lab.ps1 Start
 ```
 
 2. On a clean endpoint only, review [Microsoft's terms](https://learn.microsoft.com/sysinternals/license-terms). If accepted, run the following once in an administrator PowerShell 7 session. This installs two persistent services, backs up the new agent configuration and restricts its local log input to Sysmon process creation. It stops if it finds an existing installation. For an already managed PC, use a separate clean lab instead of replacing its policy.
 
 ```powershell
-.\Endpoint.ps1 -AcceptSysmonLicense
+.\scripts\Endpoint.ps1 -AcceptSysmonLicense
 ```
 
-3. Run `.\Lab.ps1 Status` until MiniSOC-Win is Active. Visit [the local dashboard](https://127.0.0.1:8443). Expect a lab certificate warning on this address. The username is **admin**. Read INDEXER_PASSWORD from the manager section of `.lab/wazuh-docker/single-node/lab.yml` privately.
-4. Run `.\Test-Events.ps1` in administrator PowerShell 7 and check for four records. After ingestion run `.\Lab.ps1 Evidence`. This saves custom alerts from the last 5,000 current manager log entries. Use the event time and process GUID to distinguish runs.
-5. In Discover, choose `wazuh-alerts-*`,, select the last 15 minutes and search `agent.name:"MiniSOC-Win" AND (rule.id:110101 OR rule.id:110102 OR rule.id:110103)`. Expand each result and compare its data.win.eventdata fields with the CSV. Review [the use cases](Detections.md).
-6. After editing config/mini_soc.xml run `.\Lab.ps1 Rules` and repeat the tests. Stop containers with `.\Lab.ps1 Stop`. Start resumes with the same volumes. Windows services stay installed. To retire the lab, uninstall Wazuh Agent from Installed Apps and run `& .\.lab\Sysmon\Sysmon64.exe -u` as administrator if installed by this lab.
+3. Run `.\scripts\Lab.ps1 Status` until MiniSOC-Win is Active. Visit [the local dashboard](https://127.0.0.1:8443). Expect a lab certificate warning on this address. The username is **admin**. Read INDEXER_PASSWORD from the manager section of `.lab/wazuh-docker/single-node/lab.yml` privately.
+4. Run `.\scripts\Test-Events.ps1` in administrator PowerShell 7 and check for four records. After ingestion run `.\scripts\Lab.ps1 Evidence`. This saves custom alerts from the last 5,000 current manager log entries. Use the event time and process GUID to distinguish runs.
+5. In Discover, choose `wazuh-alerts-*`, select the last 15 minutes and search `agent.name:"MiniSOC-Win" AND (rule.id:110101 OR rule.id:110102 OR rule.id:110103)`. Expand each result and compare its data.win.eventdata fields with the CSV. Review [the use cases](Detections.md).
+6. After editing config/mini_soc.xml run `.\scripts\Lab.ps1 Rules` and repeat the tests. Stop containers with `.\scripts\Lab.ps1 Stop`. Start resumes with the same volumes. Windows services stay installed. To retire the lab, uninstall Wazuh Agent from Installed Apps and run `& .\.lab\Sysmon\Sysmon64.exe -u` as administrator if installed by this lab.
 
 ## Troubleshooting
 
@@ -53,13 +53,13 @@ Use PowerShell 7 (pwsh) in the repository root, Git and Docker Desktop with Linu
 
 ## Verify evidence
 
-Run `.\Check-Rules.ps1` for fast pattern tests. For live confirmation run `.\Review.ps1` after Evidence. It reads the newest CSV and JSONL, requires one matching alert for each positive GUID, checks the control and writes local HTML views. If it fails, check the first failing rule and compare the same run's GUIDs before retrying. The JSONL can contain earlier runs.
+Run `.\tests\Check-Rules.ps1` for fast pattern tests. For live confirmation run `.\scripts\Review.ps1` after Evidence. It reads the newest CSV and JSONL, requires one matching alert for each positive GUID, checks the control and writes local HTML views. If it fails, check the first failing rule and compare the same run's GUIDs before retrying. The JSONL can contain earlier runs.
 
-To regenerate images on a Windows PC with Python and Edge, run `python -m pip install --target .lab/browser playwright` once, then `python Screenshots.py`. The numbered images show the local evidence viewer. The dashboard image uses Wazuh Discover. Check its time filter and results before sharing. Verify-Endpoint.ps1 is an optional administrator diagnostic that can restart the lab agent, log its status privately and run the tests.
+To regenerate images on a Windows PC with Python and Edge, run `python -m pip install --target .lab/browser playwright` once, then `python scripts/Screenshots.py`. The numbered images show the local evidence viewer. The dashboard image uses Wazuh Discover. Check its time filter and results before sharing. tests/Verify-Endpoint.ps1 is an optional administrator diagnostic that can restart the lab agent, log its status privately and run the tests.
 
 ## Navy and mint theme
 
-In PowerShell 7, open the original deployment folder after starting the stack. Run `.\Lab.ps1 Theme` to enable the palette. Wait for the dashboard to restart and press Ctrl+Shift+R at [local Wazuh](https://127.0.0.1:8443). Run `.\Lab.ps1 StockTheme` to restore the default dashboard. Both actions recreate only the dashboard container. The local reports generated by Review.ps1 always use the navy palette.
+In PowerShell 7, open the original deployment folder after starting the stack. Run `.\scripts\Lab.ps1 Theme` to enable the palette. Wait for the dashboard to restart and press Ctrl+Shift+R at [local Wazuh](https://127.0.0.1:8443). Run `.\scripts\Lab.ps1 StockTheme` to restore the default dashboard. Both actions recreate only the dashboard container. The local reports generated by Review.ps1 always use the navy palette.
 
 The theme enables Wazuh dark mode and adds config/dashboard.css to a local copy of the 4.14.5 rendering template. The lab mounts that copy read-only and remembers the selection under .lab. After changing the CSS, run Theme again. Test compatibility before changing image versions. GitHub controls its own page background.
 

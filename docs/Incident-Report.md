@@ -8,9 +8,9 @@ Windows agent 001 reported Sysmon Event ID 1. Times below are process creation t
 
 | UTC | Windows record | Command marker | Rule | Wazuh alert ID |
 |---|---:|---|---:|---|
-| 07:48:15.640 | 634 | MiniSOC-Shell | [110101](screenshots/110101.png) | 1798444094.831353 |
-| 07:48:15.681 | 636 | MiniSOC-Script | [110102](screenshots/110102.png) | 1798444094.838142 |
-| 07:48:16.015 | 638 | MiniSOC-Text | [110103](screenshots/110103.png) | 1798444095.845374 |
+| 07:48:15.640 | 634 | MiniSOC-Shell | [110101](../assets/screenshots/110101.png) | 1798444094.831353 |
+| 07:48:15.681 | 636 | MiniSOC-Script | [110102](../assets/screenshots/110102.png) | 1798444094.838142 |
+| 07:48:16.015 | 638 | MiniSOC-Text | [110103](../assets/screenshots/110103.png) | 1798444095.845374 |
 | 07:48:16.069 | 642 | MiniSOC-Control | 92052 | Outside custom export |
 
 ## Investigation
@@ -21,6 +21,6 @@ The first run exposed a missed shell detection. Rule 92052 classified both cmd.e
 
 ## Reproduction and limitations
 
-Use [the setup guide](SETUP.md) and [rule notes](Detections.md). The local correlation used sysmon-20261228-131815.csv and alerts-20261228-131837.jsonl. The numbered images are local views of real alert data. The marker filter limits visibility. This exercise verifies the collection and detection path and cannot establish that the rest of the endpoint was clean.
+Use [the setup guide](Setup.md) and [rule notes](Detections.md). The local correlation used sysmon-20261228-131815.csv and alerts-20261228-131837.jsonl. The numbered images are local views of real alert data. The marker filter limits visibility. This exercise verifies the collection and detection path and cannot establish that the rest of the endpoint was clean.
 
-![Wazuh Discover showing all three alerts](screenshots/dashboard.png)
+![Wazuh Discover showing all three alerts](../assets/screenshots/dashboard.png)

@@ -1,13 +1,14 @@
 #Requires -RunAsAdministrator
 param([switch]$AcceptSysmonLicense)
 $ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
+$repoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $repoRoot
 if (!$AcceptSysmonLicense) { throw 'Review the Sysinternals license first. See README.md.' }
 New-Item -ItemType Directory -Force .lab | Out-Null
 Start-Transcript -Path .lab\endpoint.log -Append
 try {
-    $exe = "$PSScriptRoot\.lab\Sysmon\Sysmon64.exe"
-    $msi = "$PSScriptRoot\.lab\agent.msi"
+    $exe = "$repoRoot\.lab\Sysmon\Sysmon64.exe"
+    $msi = "$repoRoot\.lab\agent.msi"
     $agent = "${env:ProgramFiles(x86)}\ossec-agent"
     if ((Get-Service -Name WazuhSvc,Sysmon,Sysmon64 -ErrorAction SilentlyContinue) -or (Test-Path $agent)) {
         throw 'Existing monitoring installation found. No changes made. See README.md.'
@@ -25,7 +26,7 @@ try {
     }
     Confirm-LabPublisher $exe '*O=Microsoft Corporation,*'
     Confirm-LabPublisher $msi '*O="Wazuh, Inc",*'
-    & $exe -accepteula -i "$PSScriptRoot\config\sysmon.xml"
+    & $exe -accepteula -i "$repoRoot\config\sysmon.xml"
     if ($LASTEXITCODE) { throw 'Sysmon setup failed' }
     $install = Start-Process msiexec.exe -ArgumentList "/i ""$msi"" /qn /norestart WAZUH_MANAGER=""127.0.0.1"" WAZUH_AGENT_NAME=""MiniSOC-Win""" -Wait -PassThru -WindowStyle Hidden
     if ($install.ExitCode -ne 0) { throw "MSI returned $($install.ExitCode)" }

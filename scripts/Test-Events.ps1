@@ -1,5 +1,6 @@
 #Requires -RunAsAdministrator
 $ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
 $start = Get-Date
 cmd.exe /d /c echo MiniSOC-Shell
 powershell.exe -NoProfile -NonInteractive -Command "Write-Output MiniSOC-Script"
@@ -19,7 +20,7 @@ $rows = Get-WinEvent -FilterHashtable @{
             Parent=$fields.ParentImage; ProcessGuid=$fields.ProcessGuid }
     }
 }
-$folder = Join-Path $PSScriptRoot 'evidence'
+$folder = Join-Path $repoRoot 'evidence'
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 $rows | Export-Csv (Join-Path $folder "sysmon-$($start.ToString('yyyyMMdd-HHmmss')).csv") -NoTypeInformation
 $rows | Format-List
