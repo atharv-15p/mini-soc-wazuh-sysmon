@@ -7,7 +7,7 @@
 - Monitor one lab folder for changes and enable scheduled system inventory.
 - Add an upgrade path for the original lab, configuration backups, rollback and safe validation.
 
-Read docs/Endpoint-Monitoring.md before upgrading. Existing agents require explicit configuration changes. Raw records and inventory remain private. The automated checks cover static patterns and synthetic channel filters. Verify live ingestion separately on the intended endpoint.
+Read docs/Endpoint-Monitoring.md before upgrading. Existing agents require explicit configuration changes. Live checks verified the Application warning, file creation, modification and deletion, system inventory and the original three markers. The account, group and Defender rules were tested offline only. Raw records and inventory remain private.
 
 ## v1.2.0 · Repository organization and automated checks
 

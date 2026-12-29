@@ -21,6 +21,10 @@
     <network>no</network>
     <ports>no</ports>
     <processes>no</processes>
+    <users>no</users>
+    <groups>no</groups>
+    <services>no</services>
+    <browser_extensions>no</browser_extensions>
     <hotfixes>yes</hotfixes>
   </wodle>
   <!-- SYSMON_CHANNEL -->

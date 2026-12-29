@@ -13,6 +13,14 @@
 
 Only events that trigger alert rules appear in the alert index. A missing alert does not establish that a channel is broken. Windows audit policy and Defender availability affect event generation. No audit or antivirus settings are changed.
 
+## Live verification
+
+The lab agent connected and subscribed to all four event channels. Two test runs each produced an indexed Application warning (110107) and three file integrity alerts for the test file (554 added, 550 modified, 553 deleted). Sysmon event 11 was verified locally. The original process test produced 110101–110103 once each, and the control had no custom match.
+
+Inventory populated the OS, hardware, installed software and Windows update indexes. The released profile explicitly disables user, group, service, browser extension, port, network and process inventory. Current index counts for those categories were zero after the final synchronization.
+
+Rules 110104–110106 have offline pattern coverage only. The test did not create accounts, grant privileges or generate a real antivirus detection.
+
 ## Deploy
 
 For a fresh installation follow [Setup](Setup.md). For an existing v1.2 lab use PowerShell 7 from the repository root. Keep the original deployment directory, including its private .lab and evidence folders. If your checkout is separate, copy only the updated config/mini_soc.xml to the original deployment's config folder and run its existing Lab.ps1 Rules command there. Avoid launching a duplicate Docker stack.

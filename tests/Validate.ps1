@@ -18,6 +18,9 @@ foreach ($rule in $rules) {
 & "$PSScriptRoot/Check-Rules.ps1"
 . "$root/scripts/EndpointConfig.ps1"
 $profile=([xml](Get-LabAgentConfig)).ossec_config
+foreach ($category in 'network','ports','processes','users','groups','services','browser_extensions') {
+    if ($profile.wodle.$category -ne 'no') { throw "Unexpected inventory setting for $category" }
+}
 if ($profile.syscheck.directories.realtime -ne 'yes' -or $profile.syscheck.directories.report_changes -ne 'no' -or
     $profile.wodle.disabled -ne 'no' -or $profile.wodle.packages -ne 'yes') { throw 'Invalid FIM or inventory settings' }
 foreach ($source in $profile.localfile) {
