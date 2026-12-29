@@ -2,6 +2,8 @@
 
 This single-PC exercise follows three harmless Windows processes from creation through alert review. A fourth process checks that the rules exclude unrelated commands. The marker strings make the experiment repeatable. These rules do not detect arbitrary attacks.
 
+For existing installations, read the [upgrade and rollback instructions](Endpoint-Monitoring.md) before continuing.
+
 ## Architecture
 
 ```mermaid
@@ -31,7 +33,7 @@ Use PowerShell 7 (pwsh) in the repository root, Git and Docker Desktop with Linu
 .\scripts\Lab.ps1 Start
 ```
 
-2. On a clean endpoint only, review [Microsoft's terms](https://learn.microsoft.com/sysinternals/license-terms). If accepted, run the following once in an administrator PowerShell 7 session. This installs two persistent services, backs up the new agent configuration and restricts its local log input to Sysmon process creation. It stops if it finds an existing installation. For an already managed PC, use a separate clean lab instead of replacing its policy.
+2. On a clean endpoint only, review [Microsoft's terms](https://learn.microsoft.com/sysinternals/license-terms). If accepted, run the following once in an administrator PowerShell 7 session. This installs two persistent services, backs up the new agent configuration and enables [enhanced endpoint monitoring](Endpoint-Monitoring.md). It stops if it finds an existing installation. For an already managed PC, use a separate clean lab instead of replacing its policy.
 
 ```powershell
 .\scripts\Endpoint.ps1 -AcceptSysmonLicense

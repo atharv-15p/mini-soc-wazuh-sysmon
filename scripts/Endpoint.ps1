@@ -32,21 +32,9 @@ try {
     if ($install.ExitCode -ne 0) { throw "MSI returned $($install.ExitCode)" }
     Stop-Service WazuhSvc
     Copy-Item "$agent\ossec.conf" "$agent\ossec.conf.before-mini-soc"
-    $channel = Get-Content config\channel.xml -Raw
-    $content = @"
-<ossec_config>
-  <client>
-    <server><address>127.0.0.1</address><port>1514</port><protocol>tcp</protocol></server>
-    <enrollment><enabled>yes</enabled><manager_address>127.0.0.1</manager_address><agent_name>MiniSOC-Win</agent_name></enrollment>
-  </client>
-  <syscheck><disabled>yes</disabled></syscheck>
-  <rootcheck><disabled>yes</disabled></rootcheck>
-  <sca><enabled>no</enabled></sca>
-  <wodle name="syscollector"><disabled>yes</disabled></wodle>
-  $channel
-</ossec_config>
-"@
-    [void]([xml]$content)
+    . "$PSScriptRoot/EndpointConfig.ps1"
+    $content = Get-LabAgentConfig
+    Initialize-LabWatch
     Set-Content "$agent\ossec.conf" $content -Encoding ascii
     Start-Service WazuhSvc
     Get-Service WazuhSvc,Sysmon64

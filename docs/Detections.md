@@ -1,5 +1,7 @@
 # Detection and investigation guide
 
+See [the enhanced monitoring guide](Endpoint-Monitoring.md#triage) for endpoint rules 110104–110107.
+
 ## MITRE ATT&CK context
 
 | Test | Technique context | Evidence and limit |
@@ -38,4 +40,4 @@ Check findstr.exe, its /L argument and MiniSOC-Text. The script supplies one lin
 
 ## Control and tuning
 
-The control runs cmd.exe /d /c echo MiniSOC-Control. Require a local Event 1 and zero custom alerts for its GUID. A missing event is inconclusive. For stronger proof, replay the control in the manager rule tester. Recheck all three positives after every rule change. The Sysmon filter deliberately excludes ordinary unmarked process creation, so this exercise cannot measure coverage or false-positive rates for a production network.
+The control runs cmd.exe /d /c echo MiniSOC-Control. Require a local Event 1 and zero custom alerts for its GUID. A missing event is inconclusive. For stronger proof, replay the control in the manager rule tester. Recheck all three positives after every rule change. The Sysmon filter excludes most unmarked processes, so this exercise cannot measure coverage or false-positive rates for a production network.

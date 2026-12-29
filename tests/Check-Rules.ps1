@@ -13,6 +13,7 @@ $cases=@(
 foreach ($case in $cases) {
     $fields=@{'win.eventdata.image'="C:\Windows\System32\$($case[0])";'win.eventdata.commandLine'=$case[1]}
     $ids=foreach ($rule in $rules) {
+        if ('61603' -notin ($rule.if_sid -split ',')) { continue }
         $matchesAll=$true
         foreach ($field in $rule.field) {
             if ($fields[$field.name] -cnotmatch $field.InnerText) { $matchesAll=$false }

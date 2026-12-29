@@ -4,6 +4,8 @@ Use a clean Windows lab endpoint that you control. Review the scripts before gra
 
 ## Before sharing files
 
+The enhanced profile can record command arguments, account identifiers, device details, software versions and application error messages. File integrity monitoring is limited to the lab folder with content diffs disabled. Windows, the local agent and Docker volumes may retain data after rollback. Use only on an authorized endpoint. Review the [collection scope](docs/Endpoint-Monitoring.md) first.
+
 - Keep `.lab/` private. It holds downloaded software, configuration, passwords, certificates and keys.
 - Keep `evidence/` private. Raw alerts and Windows logs can identify accounts, hosts and commands.
 - Inspect images before copying them into `assets/screenshots/`. Check browser tabs, user names, IP addresses, command arguments and file paths. Existing screenshots contain lab timestamps, process identifiers and software paths.

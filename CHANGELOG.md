@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.3.0 · Enhanced endpoint monitoring
+
+- Collect selected Windows Security, Application, Sysmon and Defender events.
+- Add account creation, local administrator membership, Defender and Application test rules (110104–110107).
+- Monitor one lab folder for changes and enable scheduled system inventory.
+- Add an upgrade path for the original lab, configuration backups, rollback and safe validation.
+
+Read docs/Endpoint-Monitoring.md before upgrading. Existing agents require explicit configuration changes. Raw records and inventory remain private. The automated checks cover static patterns and synthetic channel filters. Verify live ingestion separately on the intended endpoint.
+
 ## v1.2.0 · Repository organization and automated checks
 
 - Find the setup guide in docs/Setup.md, operational tools in scripts/ and verification tools in tests/. Run commands from the repository root.

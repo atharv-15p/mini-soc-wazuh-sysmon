@@ -8,11 +8,13 @@
 ![PowerShell](https://img.shields.io/badge/PowerShell-7-173852)
 [![License](https://img.shields.io/badge/License-MIT-60ebcd)](LICENSE)
 
-[Watch the 42-second demo](assets/demo/demo.mp4) · [Download v1.2.0](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/tag/v1.2.0) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
+[Watch the 42-second demo](assets/demo/demo.mp4) · [Download v1.3.0](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/tag/v1.3.0) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-A Windows endpoint sends Sysmon process creation events to a local Wazuh stack. This lab follows four harmless commands from the Windows event log to the dashboard and checks which ones trigger custom rules.
+The Windows agent forwards selected Security, Application, Sysmon and Microsoft Defender events to a local Wazuh stack. It also monitors a dedicated folder for changes and inventories hardware, Windows updates and installed software.
 
-**Result** — Four Sysmon records, three matching custom alerts and zero custom alerts for the control. Each positive match was verified by process GUID.
+**[Enhanced endpoint monitoring · v1.3.0](docs/Endpoint-Monitoring.md)** covers the data collected, four additional rules, upgrade steps, a harmless validation exercise and rollback.
+
+**Original process test** — Four Sysmon records, three matching custom alerts and zero custom alerts for the control. Each positive match was verified by process GUID. The screenshots, diagram and demo document this original exercise.
 
 **Contents** · [Architecture](#architecture) · [Demo](#demo-and-screenshots) · [Results](#detection-results) · [Run the lab](#reproduce-the-test) · [Roadmap](#roadmap)
 
@@ -92,7 +94,7 @@ The [CI workflow](.github/workflows/validate.yml) runs offline checks on pushes 
 
 ## Scope and privacy
 
-The Sysmon filter deliberately selects marked commands. These results demonstrate event collection, rule tuning and investigation in a controlled lab. They cannot establish general attack coverage. Keep the default Docker credentials confined to an isolated local lab and review the [data handling notes](SECURITY.md) before sharing evidence.
+Sysmon collects marked commands and selected Windows utilities. The filters leave gaps in visibility. Keep default credentials confined to an isolated local lab and review the [data handling notes](SECURITY.md) before enabling expanded collection.
 
 ## Author
 
