@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.4.0 · Network security monitoring
+
+- Scope Sysmon connection events to the local dashboard port and DNS events to lab names.
+- Add an isolated, on-demand Suricata exercise for HTTP and DNS with negative controls.
+- Map the four signals to Wazuh rules 110108 through 110111. Generate a local HTML chart without raw payloads.
+- Include upgrade and restore support for the unchanged v1.3 endpoint profile.
+
+See docs/Network-Monitoring.md for the collection boundary, validation commands and rollback. The sensor has no access to the host network.
+
 ## v1.3.0 · Enhanced endpoint monitoring
 
 - Collect selected Windows Security, Application, Sysmon and Defender events.

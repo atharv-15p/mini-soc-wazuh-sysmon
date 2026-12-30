@@ -10,6 +10,17 @@
         <Image condition="image">regsvr32.exe</Image>
       </ProcessCreate>
     </RuleGroup>
+    <RuleGroup name="SOC loopback service" groupRelation="and">
+      <NetworkConnect onmatch="include">
+        <DestinationIp condition="is">127.0.0.1</DestinationIp>
+        <DestinationPort condition="is">8443</DestinationPort>
+        <Initiated condition="is">true</Initiated>
+      </NetworkConnect>
+    </RuleGroup>
+    <DnsQuery onmatch="include">
+      <QueryName condition="end with">.minisoc.test</QueryName>
+      <QueryName condition="end with">.minisoc.test.</QueryName>
+    </DnsQuery>
     <FileCreate onmatch="include">
       <TargetFilename condition="begin with">C:\ProgramData\MiniSOC\Watch\</TargetFilename>
     </FileCreate>

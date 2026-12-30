@@ -1,0 +1,46 @@
+<ossec_config>
+  <client>
+    <server><address>127.0.0.1</address><port>1514</port><protocol>tcp</protocol></server>
+    <enrollment><enabled>yes</enabled><manager_address>127.0.0.1</manager_address><agent_name>MiniSOC-Win</agent_name></enrollment>
+  </client>
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <scan_on_start>yes</scan_on_start>
+    <directories realtime="yes" check_all="yes" report_changes="no">C:\ProgramData\MiniSOC\Watch</directories>
+  </syscheck>
+  <rootcheck><disabled>yes</disabled></rootcheck>
+  <sca><enabled>no</enabled></sca>
+  <wodle name="syscollector">
+    <disabled>no</disabled>
+    <interval>12h</interval>
+    <scan_on_start>yes</scan_on_start>
+    <hardware>yes</hardware>
+    <os>yes</os>
+    <packages>yes</packages>
+    <network>no</network>
+    <ports>no</ports>
+    <processes>no</processes>
+    <users>no</users>
+    <groups>no</groups>
+    <services>no</services>
+    <browser_extensions>no</browser_extensions>
+    <hotfixes>yes</hotfixes>
+  </wodle>
+  <!-- SYSMON_CHANNEL -->
+  <localfile>
+    <location>Security</location>
+    <log_format>eventchannel</log_format>
+    <query>Event/System[EventID=4625 or EventID=4720 or EventID=4726 or EventID=4732 or EventID=4733 or EventID=4740]</query>
+  </localfile>
+  <localfile>
+    <location>Application</location>
+    <log_format>eventchannel</log_format>
+    <query>Event/System[Level=1 or Level=2 or (EventID=913 and Provider[@Name='MiniSOC'])]</query>
+  </localfile>
+  <localfile>
+    <location>Microsoft-Windows-Windows Defender/Operational</location>
+    <log_format>eventchannel</log_format>
+    <query>Event/System[EventID=1116 or EventID=1117 or EventID=1118 or EventID=5001]</query>
+  </localfile>
+</ossec_config>

@@ -9,7 +9,7 @@ foreach ($name in 'channel','sysmon','mini_soc','endpoint','legacy/agent','legac
     [void]([xml](Get-Content "$root/config/$name.xml" -Raw))
 }
 $rules = ([xml](Get-Content "$root/config/mini_soc.xml" -Raw)).group.rule
-if (($rules.id | Sort-Object) -join ',' -ne '110101,110102,110103,110104,110105,110106,110107') { throw 'Unexpected rule IDs' }
+if (($rules.id | Sort-Object) -join ',' -ne (110101..110111 -join ',')) { throw 'Unexpected rule IDs' }
 foreach ($rule in $rules) {
     $parents = $rule.if_sid -split ','
     if ([int]$rule.id -le 110103 -and '61603' -notin $parents) { throw "Missing process creation parent on $($rule.id)" }
@@ -24,6 +24,7 @@ foreach ($category in 'network','ports','processes','users','groups','services',
 if ($profile.syscheck.directories.realtime -ne 'yes' -or $profile.syscheck.directories.report_changes -ne 'no' -or
     $profile.wodle.disabled -ne 'no' -or $profile.wodle.packages -ne 'yes') { throw 'Invalid FIM or inventory settings' }
 foreach ($source in $profile.localfile) {
+    if ($source.log_format -eq 'json' -and $source.location -eq 'C:\ProgramData\MiniSOC\Network\eve.json') {continue}
     $null=[System.Xml.XPath.XPathExpression]::Compile($source.query)
     if ($source.log_format -ne 'eventchannel') { throw 'Expected eventchannel' }
 }
@@ -48,3 +49,4 @@ foreach ($case in $cases) {
 }
 Write-Host '9 endpoint pattern checks and assembled configuration checks passed.'
 & "$PSScriptRoot/Test-Channels.ps1"
+& "$PSScriptRoot/Test-NetworkRules.ps1"

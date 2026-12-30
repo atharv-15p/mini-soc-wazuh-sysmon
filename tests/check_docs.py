@@ -7,6 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 ast.parse((root / "scripts/Screenshots.py").read_text(encoding="utf-8"))
+ast.parse((root / "config/network/sensor.py").read_text(encoding="utf-8"))
 files = set(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).splitlines())
 errors = []
 for name in sorted(files):

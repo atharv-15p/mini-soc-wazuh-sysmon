@@ -2,7 +2,7 @@
 
 This single-PC exercise follows three harmless Windows processes from creation through alert review. A fourth process checks that the rules exclude unrelated commands. The marker strings make the experiment repeatable. These rules do not detect arbitrary attacks.
 
-For existing installations, read the [upgrade and rollback instructions](Endpoint-Monitoring.md) before continuing.
+For existing installations, read the [network upgrade and rollback instructions](Network-Monitoring.md) before continuing.
 
 ## Architecture
 
@@ -10,10 +10,15 @@ For existing installations, read the [upgrade and rollback instructions](Endpoin
 flowchart LR
   subgraph Windows
     P[Four test processes] --> S[Sysmon process filter]
-    S -->|Event ID 1| E[Operational log]
+    S -->|Events 1, 3, 11, 22| E[Operational log]
+    W[Security, Application, Defender] --> A
+    F[File integrity and inventory] --> A
+    J[Private EVE file] --> A
     E --> A[Wazuh agent]
   end
   subgraph Docker Desktop
+    T[Isolated HTTP and DNS exercise] --> U[Suricata]
+    U -->|Optional local alert export| J
     M[Wazuh manager] -->|Filebeat| I[Indexer]
     I --> D[Dashboard]
     M -->|Agent status| D

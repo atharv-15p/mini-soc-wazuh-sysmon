@@ -23,11 +23,13 @@ Rules 110104–110106 have offline pattern coverage only. The test did not creat
 
 ## Deploy
 
+For the current release use the [network monitoring upgrade guide](Network-Monitoring.md). The instructions below describe the older marker-only baseline. Use `-From 1.2` with the current upgrade and restore scripts for that baseline.
+
 For a fresh installation follow [Setup](Setup.md). For an existing v1.2 lab use PowerShell 7 from the repository root. Keep the original deployment directory, including its private .lab and evidence folders. If your checkout is separate, copy only the updated config/mini_soc.xml to the original deployment's config folder and run its existing Lab.ps1 Rules command there. Avoid launching a duplicate Docker stack.
 
 1. Run `.\tests\Validate.ps1`, then `.\scripts\Lab.ps1 Rules` in the deployment folder. Wait for the manager to restart.
 2. Confirm the installed Sysmon policy is still the original [marker profile](../config/legacy/sysmon.xml). The upgrade replaces it. Do not use on a managed machine or if either policy was customized.
-3. Run `.\scripts\Upgrade-Endpoint.ps1` in administrator PowerShell 7 from the new checkout. The script checks the original agent XML, stores a backup beside ossec.conf, applies [the new Sysmon filter](../config/sysmon.xml) and restarts the agent. No reinstall or new enrollment is needed.
+3. Run `.\scripts\Upgrade-Endpoint.ps1 -From 1.2` in administrator PowerShell 7 from the new checkout. The script checks the original agent XML, stores a backup beside ossec.conf, applies [the new Sysmon filter](../config/sysmon.xml) and restarts the agent. No reinstall or new enrollment is needed.
 4. Confirm MiniSOC-Win is Active. Check the local agent log for channel errors and completion of the first file scan. Allow time for inventory synchronization.
 
 ## Validate without changing accounts
@@ -49,4 +51,4 @@ Filter the new custom alerts with `rule.groups:mini_endpoint`. These rules exten
 
 ## Restore v1.2
 
-Run `.\scripts\Upgrade-Endpoint.ps1 -Restore` as administrator from this checkout. It restores the original agent backup and bundled v1.2 Sysmon policy. If reverting the manager too, restore the prior release's config/mini_soc.xml and run Lab.ps1 Rules in the original deployment directory. Existing logs, inventory history, the test event source and the watch directory remain on disk.
+Run `.\scripts\Upgrade-Endpoint.ps1 -From 1.2 -Restore` as administrator from this checkout. It restores the original agent backup and bundled v1.2 Sysmon policy. If reverting the manager too, restore the prior release's config/mini_soc.xml and run Lab.ps1 Rules in the original deployment directory. Existing logs, inventory history, the test event source and the watch directory remain on disk.

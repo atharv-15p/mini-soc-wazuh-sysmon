@@ -15,3 +15,16 @@ jobs:
         run: ./tests/Validate.ps1
       - name: Check documentation links and Python syntax
         run: python tests/check_docs.py
+      - name: Render a synthetic report
+        shell: pwsh
+        run: ./scripts/Network-Report.ps1 -Demo
+  sensor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test Suricata against isolated loopback traffic
+        shell: pwsh
+        run: ./scripts/Network-Sensor.ps1

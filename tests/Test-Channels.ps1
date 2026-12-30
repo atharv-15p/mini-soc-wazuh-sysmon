@@ -15,7 +15,9 @@ $cases=@(
     @('Microsoft-Windows-Windows Defender/Operational',1000,4,'Defender', $false),
     @('Microsoft-Windows-Sysmon/Operational',1,4,'Sysmon', $true),
     @('Microsoft-Windows-Sysmon/Operational',11,4,'Sysmon', $true),
-    @('Microsoft-Windows-Sysmon/Operational',3,4,'Sysmon', $false)
+    @('Microsoft-Windows-Sysmon/Operational',3,4,'Sysmon', $true),
+    @('Microsoft-Windows-Sysmon/Operational',22,4,'Sysmon', $true),
+    @('Microsoft-Windows-Sysmon/Operational',5,4,'Sysmon', $false)
 )
 foreach ($case in $cases) {
     $channel,$id,$level,$source,$expected=$case

@@ -29,6 +29,10 @@
   </wodle>
   <!-- SYSMON_CHANNEL -->
   <localfile>
+    <location>C:\ProgramData\MiniSOC\Network\eve.json</location>
+    <log_format>json</log_format>
+  </localfile>
+  <localfile>
     <location>Security</location>
     <log_format>eventchannel</log_format>
     <query>Event/System[EventID=4625 or EventID=4720 or EventID=4726 or EventID=4732 or EventID=4733 or EventID=4740]</query>

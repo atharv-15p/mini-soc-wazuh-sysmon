@@ -1,12 +1,12 @@
 #Requires -RunAsAdministrator
 #Requires -Version 7.0
-param([switch]$Restore)
+param([switch]$Restore,[ValidateSet('1.3','1.2')]$From='1.3')
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/EndpointConfig.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $agent="${env:ProgramFiles(x86)}\ossec-agent"
 $file="$agent\ossec.conf"
-$backup="$agent\ossec.conf.before-v130"
+$backup="$agent\ossec.conf.before-v140-from-$From"
 $sysmon=(Get-CimInstance Win32_Service -Filter "Name='Sysmon64'").PathName
 $exe=[regex]::Match($sysmon,'(?i)^"?([^"]+?Sysmon64\.exe)"?(?:\s|$)').Groups[1].Value
 if (!$exe -or !(Test-Path $exe)) { throw 'Expected the existing Sysmon64 lab service' }
@@ -18,6 +18,12 @@ $old="$root/config/legacy/sysmon.xml"
 $new="$root/config/sysmon.xml"
 $current=([xml](Get-Content $file -Raw)).OuterXml
 $legacy=([xml](Get-Content "$root/config/legacy/agent.xml" -Raw)).OuterXml
+if ($From -eq '1.3') {
+    $old="$root/config/legacy/sysmon-v130.xml"
+    $previous=Get-Content "$root/config/legacy/endpoint-v130.xml" -Raw
+    $channel=(Get-Content "$root/config/legacy/channel-v130.xml" -Raw).Trim()
+    $legacy=([xml]$previous.Replace('<!-- SYSMON_CHANNEL -->',$channel)).OuterXml
+}
 $next=Get-LabAgentConfig
 $enhanced=([xml]$next).OuterXml
 if ($Restore) {
@@ -26,7 +32,7 @@ if ($Restore) {
     }
     $old,$new=$new,$old
 } else {
-    if ($current -ne $legacy) { throw 'Expected the original v1.2 MiniSOC-Win configuration. No changes made.' }
+    if ($current -ne $legacy) { throw "Expected the unchanged v$From MiniSOC-Win configuration. No changes made." }
     Initialize-LabWatch
     if (Test-Path $backup) {
         if (([xml](Get-Content $backup -Raw)).OuterXml -ne $legacy) { throw 'Unexpected prior backup' }

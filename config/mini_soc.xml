@@ -1,20 +1,20 @@
-<group name="windows,mini_soc,">
+<group name="mini_soc,">
   <rule id="110101" level="3">
-    <group>sysmon,</group>
+    <group>windows,sysmon,</group>
     <if_sid>61603,92052</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\cmd\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\becho\s+MiniSOC-Shell\b</field>
     <description>Mini SOC lab - command shell printed test marker</description>
   </rule>
   <rule id="110102" level="5">
-    <group>sysmon,</group>
+    <group>windows,sysmon,</group>
     <if_sid>61603</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\(?:powershell|pwsh)\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)\bWrite-Output\s+MiniSOC-Script\b</field>
     <description>Mini SOC lab - PowerShell output test</description>
   </rule>
   <rule id="110103" level="4">
-    <group>sysmon,</group>
+    <group>windows,sysmon,</group>
     <if_sid>61603</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\findstr\.exe$</field>
     <field name="win.eventdata.commandLine" type="pcre2">(?i)/L\s+MiniSOC-Text\b</field>
@@ -24,26 +24,52 @@
     <if_sid>60109</if_sid>
     <field name="win.system.eventID" type="pcre2">^4720$</field>
     <description>Mini SOC - Windows account created</description>
-    <group>mini_endpoint,account_change,</group>
+    <group>windows,mini_endpoint,account_change,</group>
   </rule>
   <rule id="110105" level="10">
     <if_sid>60144</if_sid>
     <field name="win.system.eventID" type="pcre2">^4732$</field>
     <field name="win.eventdata.targetSid" type="pcre2">^S-1-5-32-544$</field>
     <description>Mini SOC - member added to local Administrators</description>
-    <group>mini_endpoint,account_change,</group>
+    <group>windows,mini_endpoint,account_change,</group>
   </rule>
   <rule id="110106" level="12">
     <if_sid>62123</if_sid>
     <field name="win.system.eventID" type="pcre2">^1116$</field>
     <description>Mini SOC - Defender detected a threat, verify remediation</description>
-    <group>mini_endpoint,defender,</group>
+    <group>windows,mini_endpoint,defender,</group>
   </rule>
   <rule id="110107" level="4">
     <if_sid>60601</if_sid>
     <field name="win.system.providerName" type="pcre2">^MiniSOC$</field>
     <field name="win.system.eventID" type="pcre2">^913$</field>
     <description>Mini SOC - Application channel validation event</description>
-    <group>mini_endpoint,lab_validation,</group>
+    <group>windows,mini_endpoint,lab_validation,</group>
+  </rule>
+  <rule id="110108" level="3">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.destinationIp" type="pcre2">^127\.0\.0\.1$</field>
+    <field name="win.eventdata.destinationPort" type="pcre2">^8443$</field>
+    <field name="win.eventdata.initiated" type="pcre2">(?i)^true$</field>
+    <description>Mini SOC - outbound loopback connection to local dashboard port</description>
+    <group>windows,sysmon,mini_network,</group>
+  </rule>
+  <rule id="110109" level="3">
+    <if_sid>61650</if_sid>
+    <field name="win.eventdata.queryName" type="pcre2">(?i)\.minisoc\.test\.?$</field>
+    <description>Mini SOC - lab DNS query observed</description>
+    <group>windows,sysmon,mini_network,</group>
+  </rule>
+  <rule id="110110" level="4">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9901401$</field>
+    <description>Mini SOC - Suricata detected the lab HTTP marker</description>
+    <group>suricata,mini_network,</group>
+  </rule>
+  <rule id="110111" level="4">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9901402$</field>
+    <description>Mini SOC - Suricata detected the lab DNS marker</description>
+    <group>suricata,mini_network,</group>
   </rule>
 </group>

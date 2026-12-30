@@ -8,11 +8,13 @@
 ![PowerShell](https://img.shields.io/badge/PowerShell-7-173852)
 [![License](https://img.shields.io/badge/License-MIT-60ebcd)](LICENSE)
 
-[Watch the 42-second demo](assets/demo/demo.mp4) · [Download v1.3.0](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/tag/v1.3.0) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
+[Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
 The Windows agent forwards selected Security, Application, Sysmon and Microsoft Defender events to a local Wazuh stack. It also monitors a dedicated folder for changes and inventories hardware, Windows updates and installed software.
 
-**[Enhanced endpoint monitoring · v1.3.0](docs/Endpoint-Monitoring.md)** covers the data collected, four additional rules, upgrade steps, a harmless validation exercise and rollback.
+**[Network monitoring · v1.4.0](docs/Network-Monitoring.md)** adds two scoped Sysmon filters, an isolated Suricata exercise and a local alert chart. The Windows profile watches connections to the lab dashboard and test DNS names. Suricata runs on demand inside its own Docker network namespace.
+
+**[Enhanced endpoint monitoring · v1.3.0](docs/Endpoint-Monitoring.md)** documents the existing event channels, inventory, file monitoring and prior live validation.
 
 **Original process test** — Four Sysmon records, three matching custom alerts and zero custom alerts for the control. Each positive match was verified by process GUID. The screenshots, diagram and demo document this original exercise.
 
@@ -85,7 +87,7 @@ In Discover, select `wazuh-alerts-*`, set the time range to the test window and 
 | [tests](tests/Validate.ps1) | Offline validation and a separate administrator diagnostic |
 | [assets](assets/images/architecture.png) | Diagram, banner, screenshots and video |
 
-The [CI workflow](.github/workflows/validate.yml) runs offline checks on pushes and pull requests. Live validation requires a Windows endpoint connected to the manager.
+The [CI workflow](.github/workflows/validate.yml) runs Windows configuration checks and a separate Linux Suricata exercise. Full validation requires a Windows endpoint connected to the manager.
 
 ## Roadmap
 
