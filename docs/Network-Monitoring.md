@@ -25,6 +25,12 @@ flowchart LR
   M --> R[Local count report]
 ```
 
+## Verified on the Windows lab
+
+The final Windows test produced Sysmon events 3 and 22. Both record IDs matched their corresponding Wazuh alerts in the index. The isolated sensor reported no control alerts and detected both positive signatures. After forwarding, Wazuh indexed 9901401 under 110110 and 9901402 under 110111 for the Windows agent.
+
+An early Sysmon profile filtered on the Initiated field and missed the loopback test. The released profile filters by destination address and port at collection. Rule 110108 and the local verification script check direction. This preserves the scope of the alert while letting the agent receive the connection record.
+
 ## Apply or restore
 
 For a new installation follow [Setup](Setup.md). For a v1.3 upgrade use PowerShell 7 at the repository root. Check Docker Desktop and disk space first. Keep your existing private deployment folder and enrollment. Do not start a second stack.

@@ -7,7 +7,7 @@
 - Map the four signals to Wazuh rules 110108 through 110111. Generate a local HTML chart without raw payloads.
 - Include upgrade and restore support for the unchanged v1.3 endpoint profile.
 
-See docs/Network-Monitoring.md for the collection boundary, validation commands and rollback. The sensor has no access to the host network.
+Verified all four rule IDs in the local Wazuh index, with zero alerts on the Suricata controls. See docs/Network-Monitoring.md for the collection boundary, validation commands and rollback. The sensor runs on demand and has no access to the host network.
 
 ## v1.3.0 · Enhanced endpoint monitoring
 

@@ -1,6 +1,14 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $rules=([xml](Get-Content "$root/config/mini_soc.xml" -Raw)).group.rule
+$policy=[xml](Get-Content "$root/config/sysmon.xml" -Raw)
+$tcp=$policy.SelectSingleNode('//RuleGroup[@groupRelation="and"]/NetworkConnect[@onmatch="include"]')
+if (!$tcp -or $tcp.DestinationIp.InnerText -ne '127.0.0.1' -or $tcp.DestinationPort.InnerText -ne '8443' -or
+    $tcp.DestinationIp.condition -ne 'is' -or $tcp.DestinationPort.condition -ne 'is') {
+    throw 'Expected a scoped loopback TCP filter'
+}
+$dns=$policy.SelectNodes('//DnsQuery[@onmatch="include"]/QueryName[@condition="end with"]')
+if (($dns.InnerText | Sort-Object) -join ',' -ne '.minisoc.test,.minisoc.test.') { throw 'Check lab DNS suffix filters' }
 $cases=@(
     @('61605','127.0.0.1','8443','true','','','110108'),
     @('61605','127.0.0.1','8443','false','','',''),
