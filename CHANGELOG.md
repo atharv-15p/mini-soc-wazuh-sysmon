@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.7.0 · Threat intelligence integration
+
+- Enrich new Wazuh cases using exact domain, IP and SHA-256 indicators from a private watchlist.
+- Optionally download IPsum level 3 daily and compare established public TCP peers locally. Keep only matches.
+- Show matched indicators and their source in the incident dashboard. Route matches to high-priority review while preserving critical priority.
+
+Live verification produced two DNS cases and one expected exercise match. The control had no match. Public IP matches were tested with synthetic data. See docs/Threat-Intelligence.md for setup, scope and removal.
+
 ## v1.6.0 · Automated incident response and continuous monitoring
 
 - Enable a single per-user Windows watcher at sign-in with a local heartbeat and automatic retry after Docker read failures.

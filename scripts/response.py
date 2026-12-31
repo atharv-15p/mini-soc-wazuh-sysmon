@@ -12,6 +12,11 @@ import sys
 import time
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
+if __package__:
+    from . import intelligence as ti
+else:
+    import intelligence as ti
+
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
     "Shell marker", "PowerShell marker", "Text search marker", "Account created",
@@ -39,6 +44,8 @@ def database(folder):
       CREATE TABLE IF NOT EXISTS history (
         id INTEGER PRIMARY KEY, ticket INTEGER, stamp TEXT, state TEXT, note TEXT);
       CREATE INDEX IF NOT EXISTS by_ticket ON history(ticket, state);
+      CREATE TABLE IF NOT EXISTS matches (
+        ticket INTEGER, source TEXT, indicator TEXT, PRIMARY KEY(ticket,source,indicator));
     """)
     return db
 
@@ -53,7 +60,36 @@ def playbook(rule):
     return "Endpoint | Match the parent process or provider to the exercise."
 
 
-def ingest(db, lines, automate=False):
+def record_hits(db, ticket, hits):
+    for source, item in hits:
+        db.execute("INSERT INTO matches VALUES(?,?,?)", (ticket, source, item))
+
+
+def tcp_cases(db, addresses, intel, automate):
+    new = []
+    stamp = now()
+    with db:
+        for address in sorted(set(addresses)):
+            hit = ti.match(address, intel)
+            if not hit or not ti.public_ip(address):
+                continue
+            event = f"tcp/{stamp[:10]}/{address}"
+            cur = db.execute("""INSERT INTO cases(event,observed,rule,level,priority)
+                VALUES(?,?,0,0,'high') ON CONFLICT(event) DO NOTHING""", (event, stamp))
+            if cur.rowcount:
+                ticket = cur.lastrowid
+                record_hits(db, ticket, [hit])
+                db.execute("INSERT INTO history VALUES(NULL,?,?, 'open','Established TCP peer matched')",
+                           (ticket, stamp))
+                if automate:
+                    db.execute("UPDATE cases SET state='investigating' WHERE id=?", (ticket,))
+                    db.execute("INSERT INTO history VALUES(NULL,?,?, 'investigating',?)",
+                               (ticket, stamp, "Automatic triage / Check the peer, process and feed age."))
+                new.append((ticket, "high"))
+    return new
+
+
+def ingest(db, lines, automate=False, intel=None):
     new = []
     with db:
         for line in lines:
@@ -74,11 +110,15 @@ def ingest(db, lines, automate=False):
             except (KeyError, AttributeError, TypeError, ValueError):
                 continue
             priority = RANK[sum(level >= n for n in (6, 10, 12))]
+            hits = ti.wazuh_hits(alert, intel) if intel else []
+            if priority != "critical" and any(source != "Lab exercise" for source, _ in hits):
+                priority = "high"
             cur = db.execute("""INSERT INTO cases(event,observed,rule,level,priority)
                 VALUES(?,?,?,?,?) ON CONFLICT(event) DO NOTHING""",
                 (event, stamp.isoformat(), rule, level, priority))
             if cur.rowcount:
                 ticket = cur.lastrowid
+                record_hits(db, ticket, hits)
                 db.execute("INSERT INTO history VALUES(NULL,?,?, 'open','Alert imported')",
                            (ticket, now()))
                 if automate:
@@ -149,7 +189,7 @@ def escalate(db):
     with db:
         db.execute("BEGIN IMMEDIATE")
         rows = db.execute("""SELECT c.id,c.priority FROM cases c JOIN history h ON h.ticket=c.id
-            WHERE h.note LIKE 'Automatic triage / %' AND c.level >= 10
+            WHERE h.note LIKE 'Automatic triage / %' AND c.priority IN ('high','critical')
             AND c.state='investigating'
             AND datetime(h.stamp) <= datetime('now', CASE WHEN c.level>=12
                 THEN '-5 minutes' ELSE '-15 minutes' END)
@@ -179,7 +219,8 @@ def health(folder):
     age = time.time() - datetime.fromisoformat(data["checked"]).timestamp()
     state = "stale" if age > 150 else data["state"]
     mode = "automatic triage" if data["automatic"] else "manual triage"
-    return f"Watcher {state} / {mode} | Last check {data['checked']} | Last read {data['success'] or 'pending'}"
+    return (f"Watcher {state} / {mode} | Last check {data['checked']} | Last read {data['success'] or 'pending'}"
+            + " | " + data.get("intel", ""))
 
 
 def watch(db, folder, demo, args):
@@ -193,22 +234,34 @@ def watch(db, folder, demo, args):
     stop.unlink(missing_ok=True)
     last = None
     failures = 0
+    summary = ""
 
     def heartbeat(state):
         atomic_write(folder / "health.json", json.dumps(dict(
             state=state, checked=now(), success=last, failures=failures,
-            automatic=args.auto, pid=os.getpid())))
+            automatic=args.auto, pid=os.getpid(), intel=summary)))
 
     try:
         while not stop.exists():
+            warning = ti.maintain(folder) if not demo else ""
+            intel = ti.snapshot(folder)
+            summary = intel[2] + warning
             try:
-                new = ingest(db, sample() if demo else live(), args.auto)
+                new = ingest(db, sample() if demo else live(), args.auto, intel)
             except (OSError, subprocess.SubprocessError):
                 failures += 1
                 new = []
             else:
                 failures = 0
                 last = now()
+            if not demo and (folder / "tcp.enabled").exists():
+                try:
+                    new.extend(tcp_cases(db, ti.peers(), intel, args.auto))
+                    summary += " | TCP checked"
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    summary += " | TCP unavailable"
+            else:
+                summary += " | TCP off"
             overdue = escalate(db) if args.auto else []
             heartbeat("retrying" if failures else "running")
             try:
@@ -254,9 +307,10 @@ def drill():
 
 
 def render(db, folder, demo):
-    rows = db.execute("""SELECT * FROM cases ORDER BY state='closed',level DESC,id DESC""").fetchall()
+    rows = db.execute("""SELECT * FROM cases ORDER BY state='closed',priority='critical' DESC,
+                      priority='high' DESC,level DESC,id DESC""").fetchall()
     active = sum(r["state"] != "closed" for r in rows)
-    urgent = sum(r["level"] >= 10 and r["state"] != "closed" for r in rows)
+    urgent = sum(r["priority"] in ("high", "critical") and r["state"] != "closed" for r in rows)
     page = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -272,13 +326,21 @@ summary{cursor:pointer}strong{display:inline-block;min-width:9em}li{margin:.6em 
     page += f"<small>Mini SOC / {'Synthetic demo' if demo else 'Wazuh snapshot'} / {now()}</small>"
     page += f"<h1>Incident queue</h1><b>{active} active · {urgent} high or critical · {len(rows)-active} closed</b>"
     page += f"<p>{escape(health(folder))}</p>"
-    page += "<p>Select a case to review its alert reference and response timeline.</p>"
+    count = db.execute("SELECT count(DISTINCT ticket) FROM matches").fetchone()[0]
+    page += f"<p><b>Threat intelligence</b> · {count} matched cases including exercises</p>"
     for r in rows:
         t = r["id"]
+        title = TITLES.get(r["rule"], "TCP peer match")
+        reference = (f"MiniSOC-Win · Rule {r['rule']} · Level {r['level']}" if r["rule"]
+                     else "Windows TCP snapshot")
+        hits = db.execute("SELECT source,indicator FROM matches WHERE ticket=?", (t,)).fetchall()
+        badge = " · IOC" if hits else ""
         page += f"""<details class="{r['priority']} {r['state']}"><summary>
-<strong>#{t} · {r['priority'].upper()}</strong> {TITLES[r['rule']]} · {r['state']} {r['outcome'] or ''}
-</summary><p>MiniSOC-Win · Rule {r['rule']} · Level {r['level']}<br>
-Event {r['event']} · {r['observed']}</p><ol>"""
+<strong>#{t} · {r['priority'].upper()}</strong> {title}{badge} · {r['state']} {r['outcome'] or ''}
+</summary><p>{reference}<br>Event {escape(r['event'])} · {r['observed']}</p>"""
+        for source, item in hits:
+            page += f"<p><b>{escape(source)}</b> · {escape(item)}</p>"
+        page += "<ol>"
         for entry in db.execute("SELECT * FROM history WHERE ticket=? ORDER BY id", (t,)):
             page += f"<li>{entry['stamp']} · {entry['state']} — {escape(entry['note'])}</li>"
         page += "</ol></details>"
@@ -297,6 +359,8 @@ def main():
     sub.add_parser("status")
     sub.add_parser("stop")
     sub.add_parser("drill")
+    control = sub.add_parser("intel")
+    control.add_argument("operation", choices=["enable", "disable", "refresh", "status", "tcp-off"])
     sync.add_argument("--notify", choices=RANK, help="Minimum priority for Windows alerts")
     sub.add_parser("list")
     edit = sub.add_parser("update")
@@ -306,6 +370,24 @@ def main():
     edit.add_argument("--outcome", choices=OUTCOMES)
     args = parser.parse_args()
     folder = ROOT / ("response-demo" if args.demo else "response")
+    if args.action == "intel":
+        if args.demo:
+            parser.error("Feed settings apply to live monitoring only.")
+        folder.mkdir(parents=True, exist_ok=True)
+        daily, tcp = folder / "daily.enabled", folder / "tcp.enabled"
+        if args.operation in ("refresh", "enable"):
+            ti.refresh(folder)
+        if args.operation == "enable":
+            daily.touch()
+            tcp.touch()
+        elif args.operation == "disable":
+            daily.unlink(missing_ok=True)
+            tcp.unlink(missing_ok=True)
+            (folder / "ipsum.txt").unlink(missing_ok=True)
+        elif args.operation == "tcp-off":
+            tcp.unlink(missing_ok=True)
+        print(ti.snapshot(folder)[2], "| Daily refresh", daily.exists(), "| TCP", tcp.exists())
+        return
     if args.action == "drill":
         print("Simulation / " + " -> ".join(drill()))
         return
@@ -325,11 +407,12 @@ def main():
             transition(db, args.ticket, args.state, args.note, args.outcome)
         new = []
         if args.action == "sync":
-            new = ingest(db, sample() if args.demo else live(), args.auto)
+            new = ingest(db, sample() if args.demo else live(), args.auto, ti.snapshot(folder))
             print(f"{len(new)} new case(s)", flush=True)
         if args.action == "list":
             for r in db.execute("SELECT * FROM cases ORDER BY id DESC"):
-                print(r["id"], r["priority"], r["state"], r["rule"], TITLES[r["rule"]])
+                print(r["id"], r["priority"], r["state"], r["rule"] or "local",
+                      TITLES.get(r["rule"], "TCP peer match"))
         print(render(db, folder, args.demo), flush=True)
         if new and args.notify:
             notify(new, args.notify)
@@ -342,5 +425,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-    except (ValueError, OSError, sqlite3.Error, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, sqlite3.Error, subprocess.SubprocessError, ti.HTTPException) as exc:
         sys.exit(f"Response command stopped. {exc}")

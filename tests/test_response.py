@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import response as ir
+from scripts import intelligence as ti
 
 
 class ResponseTests(unittest.TestCase):
@@ -125,3 +126,62 @@ class ResponseTests(unittest.TestCase):
         lock.execute("BEGIN EXCLUSIVE")
         with self.assertRaisesRegex(ValueError, "already running"):
             ir.watch(self.db, self.folder, False, None)
+
+    def test_exact_dns(self):
+        event = json.loads(next(ir.sample()))
+        fields = {"queryName": "Intel.MiniSOC.Test."}
+        event["data"] = {"win": {"eventdata": fields}}
+        intel = ti.snapshot(self.folder)
+        self.assertEqual(ti.wazuh_hits(event, intel), [("Lab exercise", ti.LAB)])
+        self.assertEqual(ir.ingest(self.db, [json.dumps(event)], True, intel), [(1, "low")])
+        fields["queryName"] = "control-intel.minisoc.test"
+        self.assertEqual(ti.wazuh_hits(event, intel), [])
+        fields["queryName"] = "intel.minisoc.test.example"
+        self.assertEqual(ti.wazuh_hits(event, intel), [])
+
+    def test_watchlist_and_hash(self):
+        digest = "b" * 64
+        (self.folder / "watchlist.txt").write_text("# test\n" + digest + "\nexample.test")
+        event = json.loads(next(ir.sample()))
+        event["data"] = {"win": {"eventdata": {"hashes": "MD5=abc,SHA256=" + digest.upper()}}}
+        intel = ti.snapshot(self.folder)
+        self.assertEqual(ir.ingest(self.db, [json.dumps(event)], True, intel), [(1, "high")])
+        self.assertEqual(self.db.execute("SELECT level FROM cases").fetchone()[0], 3)
+        event["rule"]["level"] = 12
+        event["id"] = "2.2"
+        self.assertEqual(ir.ingest(self.db, [json.dumps(event)], True, intel), [(2, "critical")])
+        self.assertEqual(ti.wazuh_hits({"data": {"http": {"hostname": "Example.test"}}}, intel),
+                         [("Local watchlist", "example.test")])
+
+    def test_tcp_minimization(self):
+        intel = (set(), {"8.8.8.8", "127.0.0.1"}, "synthetic")
+        addresses = ["127.0.0.1", "8.8.8.8", "1.1.1.1"]
+        self.assertEqual(ir.tcp_cases(self.db, addresses, intel, True), [(1, "high")])
+        self.assertFalse(ir.tcp_cases(self.db, addresses, intel, True))
+        dump = "\n".join(self.db.iterdump())
+        self.assertNotIn("1.1.1.1", dump)
+        self.assertNotIn("127.0.0.1", dump)
+        self.assertIn("Windows TCP snapshot", ir.render(self.db, self.folder, False).read_text(encoding="utf-8"))
+
+    def test_feed_validation_and_expiry(self):
+        raw = "\n".join(f"8.8.8.{n}" for n in range(1, 102)).encode()
+        with patch.object(ti, "download", return_value=raw):
+            self.assertEqual(ti.refresh(self.folder), 101)
+        with patch.object(ti, "download", return_value=b"<html>"):
+            with self.assertRaises(ValueError):
+                ti.refresh(self.folder)
+        self.assertEqual(len(ti.snapshot(self.folder)[1]), 101)
+        with patch.object(ti.time, "time", return_value=9999999999):
+            self.assertFalse(ti.snapshot(self.folder)[1])
+
+    def test_no_feed_request_by_default(self):
+        with patch.object(ti, "download") as fetch:
+            ti.maintain(self.folder)
+            fetch.assert_not_called()
+
+    def test_malformed_watchlist(self):
+        (self.folder / "watchlist.txt").write_text("example.test\n*.test")
+        intel = ti.snapshot(self.folder)
+        self.assertFalse(intel[0])
+        self.assertIn("invalid", intel[2])
+        self.assertFalse(ti.wazuh_hits({"data": {"win": None}}, intel))

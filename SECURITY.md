@@ -4,7 +4,9 @@ Use a clean Windows lab endpoint that you control. Review the scripts before gra
 
 ## Before sharing files
 
-Network monitoring is limited to the lab. The Windows DNS test uses a reserved name that may reach the configured DNS resolver. Sysmon may record process and user details on matching events. The isolated Suricata exercise does not mount the Docker socket, capture the host interface or publish ports. Keep EVE JSON, packet captures and generated reports private.
+The optional [threat intelligence watcher](docs/Threat-Intelligence.md) compares public remote IPs across established Windows TCP connections, including applications outside the lab. It retains matching addresses in the local database and dashboard. Daily feed downloads contact raw.githubusercontent.com over HTTPS without sending observed indicators. Keep the entire evidence folder private, including watchlists and feed data.
+
+The Windows DNS test uses a reserved name that may reach the configured DNS resolver. Sysmon may record process and user details on matching events. The isolated Suricata exercise does not mount the Docker socket, capture the host interface or publish ports. Keep EVE JSON, packet captures and generated reports private.
 
 The enhanced profile can record command arguments, account identifiers, device details, software versions and application error messages. File integrity monitoring is limited to the lab folder with content diffs disabled. Windows, the local agent and Docker volumes may retain data after rollback. Use only on an authorized endpoint. Review the [collection scope](docs/Endpoint-Monitoring.md) first.
 
