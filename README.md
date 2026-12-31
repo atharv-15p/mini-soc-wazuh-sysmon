@@ -12,6 +12,8 @@
 
 The Windows agent forwards selected Security, Application, Sysmon and Microsoft Defender events to a local Wazuh stack. It also monitors a dedicated folder for changes and inventories hardware, Windows updates and installed software.
 
+**[Incident response and notifications · v1.5.0](docs/Incident-Response.md)** adds a local incident queue, Windows notifications and response playbooks. Follow a case from its Wazuh event ID through investigation and closure, or practice offline with synthetic cases.
+
 **[Network monitoring · v1.4.0](docs/Network-Monitoring.md)** adds two scoped Sysmon filters, an isolated Suricata exercise and a local alert chart. The Windows profile watches connections to the lab dashboard and test DNS names. Suricata runs on demand inside its own Docker network namespace.
 
 **[Enhanced endpoint monitoring · v1.3.0](docs/Endpoint-Monitoring.md)** documents the existing event channels, inventory, file monitoring and prior live validation.
@@ -27,6 +29,10 @@ The Windows agent forwards selected Security, Application, Sysmon and Microsoft 
 The Windows agent enrolls over TCP 1515 and forwards events over TCP 1514. The manager evaluates the [custom rules](config/mini_soc.xml). Filebeat sends alerts to the indexer, and Discover queries them through the dashboard. All three published ports bind to localhost.
 
 ## Demo and screenshots
+
+[Open the response guide](docs/Incident-Response.md) to try this synthetic queue. The live check produced one dashboard connection case and zero duplicates on replay.
+
+![Incident queue with simulated cases](assets/screenshots/response-demo.png)
 
 The dashboard and evidence viewer use the same navy and mint palette as the banner. [Enable the theme or restore the stock dashboard](docs/Setup.md#navy-and-mint-theme).
 

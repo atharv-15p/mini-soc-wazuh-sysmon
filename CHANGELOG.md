@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.5.0 · Incident response and notifications
+
+- Track selected Wazuh alerts in a local SQLite queue with priority, investigation notes and closure outcomes.
+- Send optional Windows notifications for new cases at or above a chosen priority.
+- Review case timelines in a local dashboard and practice with a separate synthetic dataset.
+- Follow response playbooks for endpoint, identity, Defender and network alerts.
+
+The live dashboard connection test opened one case for rule 110108. A second sync created zero duplicates. See docs/Incident-Response.md for the exercise and polling limits.
+
 ## v1.4.0 · Network security monitoring
 
 - Scope Sysmon connection events to the local dashboard port and DNS events to lab names.

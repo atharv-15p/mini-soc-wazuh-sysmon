@@ -1,5 +1,7 @@
 # Setup and validation
 
+After enrollment, follow the [incident response guide](Incident-Response.md) to enable local Windows notifications. Its offline exercise requires only Python 3.10 or newer.
+
 This single-PC exercise follows three harmless Windows processes from creation through alert review. A fourth process checks that the rules exclude unrelated commands. The marker strings make the experiment repeatable. These rules do not detect arbitrary attacks.
 
 For existing installations, read the [network upgrade and rollback instructions](Network-Monitoring.md) before continuing.
