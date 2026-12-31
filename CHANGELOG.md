@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.6.0 · Automated incident response and continuous monitoring
+
+- Enable a single per-user Windows watcher at sign-in with a local heartbeat and automatic retry after Docker read failures.
+- Assign response playbooks to newly imported cases and record one overdue escalation after 5 minutes for critical cases or 15 minutes for high priority.
+- Practice reversible containment in a disposable directory with a synthetic event and an inert file.
+
+Two local dashboard tests produced two automatically triaged cases across a watcher restart. Timestamps and loopback destinations matched the exercise. Sysmon reported an unknown process image. Live containment and closure remain analyst decisions. See docs/Continuous-Monitoring.md for setup and removal.
+
 ## v1.5.0 · Incident response and notifications
 
 - Track selected Wazuh alerts in a local SQLite queue with priority, investigation notes and closure outcomes.

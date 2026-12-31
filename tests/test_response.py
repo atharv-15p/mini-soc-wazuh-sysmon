@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -68,3 +69,59 @@ class ResponseTests(unittest.TestCase):
         event = dict(json.loads(next(ir.sample())), full_log="sensitive payload")
         ir.ingest(self.db, [json.dumps(event)])
         self.assertNotIn("sensitive payload", "\n".join(self.db.iterdump()))
+
+    def test_triage_replay(self):
+        ir.ingest(self.db, ir.sample(), True)
+        self.assertEqual(ir.ingest(self.db, ir.sample(), True), [])
+        page = ir.render(self.db, self.folder, True).read_text(encoding="utf-8")
+        self.assertEqual(page.count("Automatic triage /"), 3)
+        for category in ("Network", "Identity", "Defender"):
+            self.assertIn(category + " |", page)
+
+    def test_escalation(self):
+        ir.ingest(self.db, ir.sample(), True)
+        self.assertEqual(ir.escalate(self.db), [])
+        with self.db:
+            self.db.execute("UPDATE history SET stamp=datetime('now','-6 minutes')")
+        self.assertEqual(ir.escalate(self.db), [(3, "critical")])
+        with self.db:
+            self.db.execute("UPDATE history SET stamp=datetime('now','-16 minutes')")
+        self.assertEqual(ir.escalate(self.db), [(2, "high")])
+        self.assertEqual(ir.escalate(self.db), [])
+
+    def test_closed_excluded(self):
+        ir.ingest(self.db, ir.sample(), True)
+        ir.transition(self.db, 3, "closed", "Exercise", "expected")
+        with self.db:
+            self.db.execute("UPDATE history SET stamp=datetime('now','-6 minutes')")
+        self.assertEqual(ir.escalate(self.db), [])
+
+    def test_drill_isolation(self):
+        self.assertEqual(ir.drill(), ["open", "investigating", "contained", "recovered", "closed"])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM cases").fetchone()[0], 0)
+
+    def test_watcher_recovers(self):
+        states = []
+
+        def tick(_):
+            state = json.loads((self.folder / "health.json").read_text())["state"]
+            if state not in states:
+                states.append(state)
+            if state == "running":
+                (self.folder / "stop.request").touch()
+
+        args = SimpleNamespace(auto=True, notify=None)
+        with patch.object(ir, "live", side_effect=[OSError(), list(ir.sample())]), \
+                patch.object(ir.time, "sleep", side_effect=tick):
+            ir.watch(self.db, self.folder, False, args)
+        self.assertEqual(states, ["retrying", "running"])
+        self.assertIn("stopped", ir.health(self.folder))
+        with patch.object(ir.time, "time", return_value=9999999999):
+            self.assertIn("stale", ir.health(self.folder))
+
+    def test_lock(self):
+        lock = ir.sqlite3.connect(self.folder / "watcher.sqlite3")
+        self.addCleanup(lock.close)
+        lock.execute("BEGIN EXCLUSIVE")
+        with self.assertRaisesRegex(ValueError, "already running"):
+            ir.watch(self.db, self.folder, False, None)

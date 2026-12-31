@@ -12,6 +12,8 @@
 
 The Windows agent forwards selected Security, Application, Sysmon and Microsoft Defender events to a local Wazuh stack. It also monitors a dedicated folder for changes and inventories hardware, Windows updates and installed software.
 
+**[Automated incident response and continuous monitoring · v1.6.0](docs/Continuous-Monitoring.md)** starts a watcher at Windows sign-in when enabled. It assigns a playbook, flags overdue investigations and retries failed Docker reads. Try the isolated containment and recovery exercise with `python scripts/response.py drill`.
+
 **[Incident response and notifications · v1.5.0](docs/Incident-Response.md)** adds a local incident queue, Windows notifications and response playbooks. Follow a case from its Wazuh event ID through investigation and closure, or practice offline with synthetic cases.
 
 **[Network monitoring · v1.4.0](docs/Network-Monitoring.md)** adds two scoped Sysmon filters, an isolated Suricata exercise and a local alert chart. The Windows profile watches connections to the lab dashboard and test DNS names. Suricata runs on demand inside its own Docker network namespace.

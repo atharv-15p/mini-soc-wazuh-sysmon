@@ -1,5 +1,7 @@
 # Incident response and notifications
 
+This guide describes manual triage. If [automatic monitoring](Continuous-Monitoring.md) is enabled, use its verification steps instead. Cases already in investigation can proceed directly to the next appropriate state.
+
 The local queue turns each eligible Wazuh alert into one case. An analyst checks the evidence, records decisions and closes the case. No action changes firewall rules, disables accounts or isolates devices.
 
 ![Synthetic incident queue with an expanded investigation](../assets/screenshots/response-demo.png)
@@ -33,7 +35,7 @@ Start-Process .\evidence\response\index.html
 python scripts/response.py sync --watch --notify high
 ~~~
 
-Keep the terminal open. Ctrl+C stops polling. There is no scheduled task. The watcher reads the last 5,000 lines of the current manager alert log every 30 seconds after each pass. Rotation or bursts can leave gaps. If Docker fails, restart the command after restoring the manager. Repeated event IDs do not create new cases or notifications. Separate alerts about the same activity still create separate cases.
+Keep the terminal open. Ctrl+C stops polling. The watcher reads the last 5,000 lines of the current manager alert log 30 seconds after each successful pass. Rotation or bursts can leave gaps. Failed Docker reads retry after 60 seconds. Repeated event IDs do not create new cases or notifications. Separate alerts about the same activity still create separate cases.
 
 Each batch triggers at most one Windows notification with a count and highest priority. Windows can suppress banners. The queue is the durable record. Changing the threshold does not replay old notifications. Omit `--notify` for silent operation.
 

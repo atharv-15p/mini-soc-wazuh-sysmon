@@ -3,12 +3,14 @@ import argparse
 from datetime import datetime, timezone
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
 import subprocess
 import sys
 import time
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -36,11 +38,22 @@ def database(folder):
         level INTEGER, priority TEXT, state TEXT DEFAULT 'open', outcome TEXT);
       CREATE TABLE IF NOT EXISTS history (
         id INTEGER PRIMARY KEY, ticket INTEGER, stamp TEXT, state TEXT, note TEXT);
+      CREATE INDEX IF NOT EXISTS by_ticket ON history(ticket, state);
     """)
     return db
 
 
-def ingest(db, lines):
+def playbook(rule):
+    if rule == 110106:
+        return "Defender | Review the detection and verify remediation immediately."
+    if rule in (110104, 110105):
+        return "Identity | Verify the actor and change approval with the owner."
+    if rule >= 110108:
+        return "Network | Compare the destination and time against the lab run."
+    return "Endpoint | Match the parent process or provider to the exercise."
+
+
+def ingest(db, lines, automate=False):
     new = []
     with db:
         for line in lines:
@@ -68,6 +81,10 @@ def ingest(db, lines):
                 ticket = cur.lastrowid
                 db.execute("INSERT INTO history VALUES(NULL,?,?, 'open','Alert imported')",
                            (ticket, now()))
+                if automate:
+                    db.execute("UPDATE cases SET state='investigating' WHERE id=?", (ticket,))
+                    db.execute("INSERT INTO history VALUES(NULL,?,?, 'investigating',?)",
+                               (ticket, now(), "Automatic triage / " + playbook(rule)))
                 new.append((ticket, priority))
     return new
 
@@ -89,7 +106,8 @@ def transition(db, ticket, state, note, outcome=None):
 def live():
     result = subprocess.run(["docker", "exec", "minisoc-wazuh.manager-1", "tail",
                              "-n", "5000", "/var/ossec/logs/alerts/alerts.json"],
-                            capture_output=True, timeout=25, check=True)
+                            capture_output=True, timeout=25, check=True,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return result.stdout.splitlines()
 
 
@@ -99,11 +117,11 @@ def sample():
                               rule=dict(id=rule, level=level)))
 
 
-def notify(new, minimum):
+def notify(new, minimum, label="new"):
     selected = [RANK.index(p) for _, p in new if RANK.index(p) >= RANK.index(minimum)]
     if not selected:
         return
-    message = f"{len(selected)} new case(s). Highest priority {RANK[max(selected)]}."
+    message = f"{len(selected)} {label} case(s). Highest priority {RANK[max(selected)]}."
     print(message, flush=True)
     cmd = """
 Add-Type -AssemblyName System.Windows.Forms
@@ -119,9 +137,120 @@ try {
     try:
         subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                         "$ErrorActionPreference='Stop'\n" + cmd.replace("MESSAGE", message)],
-                       check=True, timeout=15, capture_output=True)
+                       check=True, timeout=15, capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         print("Windows notification unavailable. Cases saved locally.", file=sys.stderr)
+
+
+def escalate(db):
+    """Flag unresolved urgent cases once, measured from automatic triage."""
+    overdue = []
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        rows = db.execute("""SELECT c.id,c.priority FROM cases c JOIN history h ON h.ticket=c.id
+            WHERE h.note LIKE 'Automatic triage / %' AND c.level >= 10
+            AND c.state='investigating'
+            AND datetime(h.stamp) <= datetime('now', CASE WHEN c.level>=12
+                THEN '-5 minutes' ELSE '-15 minutes' END)
+            AND NOT EXISTS (SELECT 1 FROM history e WHERE e.ticket=c.id AND e.state='escalated')
+            GROUP BY c.id""").fetchall()
+        for ticket, priority in rows:
+            db.execute("INSERT INTO history VALUES(NULL,?,?, 'escalated',?)",
+                       (ticket, now(), "Review overdue. Contact the incident owner."))
+            overdue.append((ticket, priority))
+    return overdue
+
+
+def atomic_write(path, content):
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        tmp.write(content)
+    try:
+        os.replace(tmp.name, path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def health(folder):
+    path = folder / "health.json"
+    if not path.exists():
+        return "No watcher heartbeat"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    age = time.time() - datetime.fromisoformat(data["checked"]).timestamp()
+    state = "stale" if age > 150 else data["state"]
+    mode = "automatic triage" if data["automatic"] else "manual triage"
+    return f"Watcher {state} / {mode} | Last check {data['checked']} | Last read {data['success'] or 'pending'}"
+
+
+def watch(db, folder, demo, args):
+    lock = sqlite3.connect(folder / "watcher.sqlite3", timeout=0)
+    try:
+        lock.execute("BEGIN EXCLUSIVE")
+    except sqlite3.OperationalError:
+        lock.close()
+        raise ValueError("A watcher is already running or its lock is unavailable.")
+    stop = folder / "stop.request"
+    stop.unlink(missing_ok=True)
+    last = None
+    failures = 0
+
+    def heartbeat(state):
+        atomic_write(folder / "health.json", json.dumps(dict(
+            state=state, checked=now(), success=last, failures=failures,
+            automatic=args.auto, pid=os.getpid())))
+
+    try:
+        while not stop.exists():
+            try:
+                new = ingest(db, sample() if demo else live(), args.auto)
+            except (OSError, subprocess.SubprocessError):
+                failures += 1
+                new = []
+            else:
+                failures = 0
+                last = now()
+            overdue = escalate(db) if args.auto else []
+            heartbeat("retrying" if failures else "running")
+            try:
+                render(db, folder, demo)
+            except PermissionError:
+                print("Dashboard busy. Retrying next cycle.", file=sys.stderr)
+            print(health(folder), flush=True)
+            if args.notify:
+                notify(new, args.notify)
+                notify(overdue, args.notify, "overdue")
+            for _ in range(60 if failures else 30):
+                if stop.exists():
+                    break
+                time.sleep(1)
+    finally:
+        try:
+            heartbeat("stopped")
+            render(db, folder, demo)
+        finally:
+            lock.close()
+
+
+def drill():
+    """Exercise containment on a new, inert file in an isolated temporary directory."""
+    with TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        db = database(folder)
+        try:
+            ticket, priority = ingest(db, [list(sample())[-1]], True)[0]
+            marker = folder / "exercise.txt"
+            marker.write_bytes(b"Mini SOC exercise")
+            if priority == "critical":
+                held = marker.rename(folder / "held.txt")
+                transition(db, ticket, "contained", "Moved the exercise marker.")
+                held.rename(marker)
+                if marker.read_bytes() != b"Mini SOC exercise":
+                    raise ValueError("Restore verification failed")
+                transition(db, ticket, "recovered", "Verified restored content.")
+                transition(db, ticket, "closed", "Exercise finished.", "expected")
+            return [r[0] for r in db.execute("SELECT state FROM history ORDER BY id")]
+        finally:
+            db.close()
 
 
 def render(db, folder, demo):
@@ -142,6 +271,7 @@ summary{cursor:pointer}strong{display:inline-block;min-width:9em}li{margin:.6em 
 </style><main>"""
     page += f"<small>Mini SOC / {'Synthetic demo' if demo else 'Wazuh snapshot'} / {now()}</small>"
     page += f"<h1>Incident queue</h1><b>{active} active · {urgent} high or critical · {len(rows)-active} closed</b>"
+    page += f"<p>{escape(health(folder))}</p>"
     page += "<p>Select a case to review its alert reference and response timeline.</p>"
     for r in rows:
         t = r["id"]
@@ -153,7 +283,7 @@ Event {r['event']} · {r['observed']}</p><ol>"""
             page += f"<li>{entry['stamp']} · {entry['state']} — {escape(entry['note'])}</li>"
         page += "</ol></details>"
     path = folder / "index.html"
-    path.write_text(page + "</main></html>", encoding="utf-8")
+    atomic_write(path, page + "</main></html>")
     return path
 
 
@@ -163,6 +293,10 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     sync = sub.add_parser("sync")
     sync.add_argument("--watch", action="store_true")
+    sync.add_argument("--auto", action="store_true", help="Triage newly imported alerts")
+    sub.add_parser("status")
+    sub.add_parser("stop")
+    sub.add_parser("drill")
     sync.add_argument("--notify", choices=RANK, help="Minimum priority for Windows alerts")
     sub.add_parser("list")
     edit = sub.add_parser("update")
@@ -172,25 +306,33 @@ def main():
     edit.add_argument("--outcome", choices=OUTCOMES)
     args = parser.parse_args()
     folder = ROOT / ("response-demo" if args.demo else "response")
+    if args.action == "drill":
+        print("Simulation / " + " -> ".join(drill()))
+        return
+    if args.action == "status":
+        print(health(folder))
+        return
+    if args.action == "stop":
+        if folder.exists():
+            (folder / "stop.request").touch()
+        print("Stop requested. Check status after the current pass.")
+        return
     db = database(folder)
     try:
+        if args.action == "sync" and args.watch:
+            return watch(db, folder, args.demo, args)
         if args.action == "update":
             transition(db, args.ticket, args.state, args.note, args.outcome)
-        while True:
-            new = []
-            if args.action == "sync":
-                new = ingest(db, sample() if args.demo else live())
-                if new or not args.watch:
-                    print(f"{len(new)} new case(s)", flush=True)
-            if args.action == "list":
-                for r in db.execute("SELECT * FROM cases ORDER BY id DESC"):
-                    print(r["id"], r["priority"], r["state"], r["rule"], TITLES[r["rule"]])
-            print(render(db, folder, args.demo), flush=True)
-            if new and args.notify:
-                notify(new, args.notify)
-            if args.action != "sync" or not args.watch:
-                break
-            time.sleep(30)
+        new = []
+        if args.action == "sync":
+            new = ingest(db, sample() if args.demo else live(), args.auto)
+            print(f"{len(new)} new case(s)", flush=True)
+        if args.action == "list":
+            for r in db.execute("SELECT * FROM cases ORDER BY id DESC"):
+                print(r["id"], r["priority"], r["state"], r["rule"], TITLES[r["rule"]])
+        print(render(db, folder, args.demo), flush=True)
+        if new and args.notify:
+            notify(new, args.notify)
     finally:
         db.close()
 
