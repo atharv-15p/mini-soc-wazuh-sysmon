@@ -18,6 +18,7 @@ if __package__:
     from . import risk
     from . import soar
     from . import analytics
+    from . import anomaly
     from . import dashboard
 else:
     import intelligence as ti
@@ -25,6 +26,7 @@ else:
     import risk
     import soar
     import analytics
+    import anomaly
     import dashboard
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
@@ -69,6 +71,10 @@ def database(folder):
       CREATE INDEX IF NOT EXISTS cases_by_rule ON cases(rule, observed);
       CREATE TABLE IF NOT EXISTS run_steps (
         id INTEGER PRIMARY KEY, run INTEGER NOT NULL, stamp TEXT, label TEXT);
+      CREATE TABLE IF NOT EXISTS anomaly_scores (
+        ticket INTEGER PRIMARY KEY, day TEXT NOT NULL, result TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS anomaly_status (
+        id INTEGER PRIMARY KEY, info TEXT NOT NULL);
     """)
     return db
 
@@ -280,13 +286,14 @@ def watch(db, folder, demo, args):
     failures = 0
     summary = ""
     report_status = ""
+    model_status = ""
     server = None
     ui_status = ""
 
     def heartbeat(state):
         atomic_write(folder / "health.json", json.dumps(dict(
             state=state, checked=now(), success=last, failures=failures,
-            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status)))
+            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status + model_status)))
 
     try:
         while not stop.exists():
@@ -321,6 +328,11 @@ def watch(db, folder, demo, args):
             else:
                 summary += " | TCP off"
             overdue = escalate(db) if args.auto else []
+            try:
+                model = anomaly.refresh(db, datetime.now(timezone.utc))
+                model_status = " | ML ready" if model["ready"] else " | ML collecting history"
+            except Exception as exc:
+                model_status = " | ML unavailable " + type(exc).__name__
             try:
                 analytics.generate(db, folder, demo, atomic_write)
                 report_status = " | Reports ready"

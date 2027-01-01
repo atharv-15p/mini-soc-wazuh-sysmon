@@ -22,6 +22,7 @@ jobs:
           node --check scripts/web/app.js
           node --check scripts/web/hunt.js
           node --check scripts/web/soar.js
+          node --check scripts/web/anomaly.js
       - name: Test dashboard, incident handling, analytics and PDF exports
         run: python -m unittest discover -s tests -p "test_*.py"
       - name: Render a synthetic report

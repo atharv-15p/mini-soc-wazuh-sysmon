@@ -43,7 +43,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.request("/Launch.html")[0], 404)
 
     def test_assets(self):
-        for path in ("/", "/app.js", "/hunt.js", "/soar.js", "/ui.css"):
+        for path in ("/", "/app.js", "/hunt.js", "/soar.js", "/anomaly.js", "/ui.css"):
             code, body = self.request(path, auth=False)
             self.assertEqual(code, 200)
             self.assertNotIn(self.server.key[7:], body)
@@ -66,6 +66,14 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.request(path, auth=False)[0], 401)
         self.assertTrue(self.request(path)[1].startswith(b"%PDF"))
         self.assertEqual(self.request("/report-invalid.pdf")[0], 404)
+
+    def test_model_demo_is_private_and_separate(self):
+        self.assertEqual(self.request("/anomaly-demo",auth=False)[0],401)
+        demo=json.loads(self.request("/anomaly-demo")[1])
+        self.assertEqual(len(demo["rows"]),10)
+        live=json.loads(self.request("/api")[1])
+        self.assertEqual(live["anomaly"]["scores"],{})
+        self.assertEqual(len(live["cases"]),3)
 
     def test_playbook_permissions(self):
         body = {"action":"start","id":2}

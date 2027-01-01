@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Security orchestration and automated playbooks · v2.3.0
+## Machine learning–based anomaly detection · v2.4.0
+
+Open **Anomalies** to compare current activity with the previous 30 days of local cases. Inspect the largest differences, check whether enough history is available or [run an isolated synthetic exercise](docs/Anomaly-Detection.md#try-it-immediately).
+
+![Local anomaly model with synthetic examples](assets/screenshots/anomaly.png)
+
+## Security orchestration and automated playbooks
 
 Six local playbooks prepare evidence and guide review for incoming cases. Inspect the execution history, approve an isolated recovery exercise and export a run as JSON. [Explore SOAR and its safety limits](docs/SOAR.md).
 

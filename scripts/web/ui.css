@@ -58,6 +58,17 @@ aside{overflow-y:auto}.run{border-top:1px solid var(--line);padding:13px 0}
 .run .pair{padding:5px 0;font-size:13px}.run ol{padding-left:18px;margin-bottom:0}.run li{padding:4px 0}
 .run small{display:block}.run .wrap{margin-top:13px}
 #manualCase{max-width:100%}#soarNotice{color:var(--mint)}.run .primary{background:#ffca8b}
+.mltrack{height:9px;border-radius:10px;background:#20384f;overflow:hidden;margin:12px 0}
+.mltrack i{background:var(--mint);display:block;height:100%}
+.mlbars{display:flex;align-items:flex-end;height:154px;position:relative;gap:10px;margin:32px 0 30px}
+.mlbars button{position:relative;background:var(--mint);flex:1;border:none;padding:0;min-width:0;border-radius:5px 5px 0 0}
+.mlbars button.outlier{background:#ffb36c}.mlbars button:hover{outline:2px solid white}
+.mlbars button::before{content:"";position:absolute;inset:auto 0 0;min-height:24px}
+.mlbars small{position:absolute;bottom:-23px;left:50%;transform:translateX(-50%)}
+.mlbars .threshold{height:0;border-top:2px dashed white;position:absolute;width:100%;pointer-events:none}
+.mlbars button:focus-visible{outline:2px solid white}
+.mlselected{background:#17354d}.mlstatus{color:var(--mint);font-weight:600}
+@media(max-width:640px){.mlbars{gap:3px}.mlbars small{font-size:10px}}
 .hfields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:18px 0}
 .hfields label{font-size:12px;color:var(--dim);min-width:0}
 .hfields :is(input,select){width:100%;color:var(--ink);margin-top:5px;font-size:14px;min-height:42px}

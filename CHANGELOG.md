@@ -1,5 +1,13 @@
 # Release notes
 
+## v2.4.0 · Machine learning–based anomaly detection
+
+- Add a local five-nearest-neighbor detector with prior-day training, self-excluding calibration and a 30-day reference window.
+- Show readiness, unusual cases, threshold comparisons and contributing differences in the Anomalies view.
+- Include an isolated synthetic exercise for use before sufficient local history accumulates.
+
+Live scoring requires 50 prior cases across at least seven UTC dates. Scores remain advisory. See docs/Anomaly-Detection.md for the model, limitations and validation.
+
 ## v2.3.0 · Security orchestration and automated playbooks
 
 - Route new automatic cases through six local playbooks, capture evidence metadata and record each execution.

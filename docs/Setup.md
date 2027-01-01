@@ -1,5 +1,7 @@
 # Setup and validation
 
+For v2.4 see the [anomaly detector upgrade and privacy guide](Anomaly-Detection.md#upgrade-and-privacy).
+
 For v2.3, see the [SOAR upgrade and verification guide](SOAR.md#upgrade-and-verify).
 
 For v2.2, see [upgrading and verifying Threat hunting](Threat-Hunting.md#upgrade-and-verify).

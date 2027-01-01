@@ -15,7 +15,8 @@ const icon=i=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="
 paths[9]="M2 12h4l3-8 5 16 3-8h5";
 paths[10]="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6";
 paths[11]="M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6h-6zM9 6h6M6 9v9h9";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR"];
+paths[12]="M2 17h4l3-12 4 15 3-10 3 7h3M3 10h1M20 10h1";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -110,7 +111,8 @@ function filter(){
 }
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
- $("nav").innerHTML=[0,6,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ $("nav").innerHTML=[0,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ if(page===9)anomaly.render();
  if(page===8)soar.render();
  if(page===7)hunt.render();
  $("h1").textContent=page?pages[page]:"Operations overview";
@@ -125,7 +127,7 @@ function render(){
   $("#s").onchange=e=>{state=e.target.value;filter()};
   $("#p").onchange=e=>{severity=e.target.value;filter()};filter();
  }
- if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
+ if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")&&!s.startsWith("ML ")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
  if(page===3)view.innerHTML='<div class="split">'+Object.entries(data.mapping).map(([rule,id])=>{
   const [name,tactics,scope]=data.catalog[id];
   return '<article><span class="cap">'+esc(scope)+'</span><h2>'+esc(name)+'</h2><p>'+esc(tactics)+'</p><div class="line"><a rel="noreferrer" target="_blank" href="https://attack.mitre.org/techniques/'+id.replace(".","/")+'/">'+id+' ↗</a>'+text(cases.filter(c=>c.technique===id).length+' cases · '+rule,'data-search="'+id+'"')+'</div></article>';
@@ -140,6 +142,7 @@ function detail(id){
  (c.next.length?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
  const risk=c.risk;
  hunt.context(c);
+ anomaly.detail(c);
  const factors=risk.factors.map(([label,n])=>pair(esc(label),"+"+n)).join("");
  const note=c.rule?'<p>'+risk.recent+' events in the trailing ten minutes · '+risk.volume+' that UTC day</p><p>Prior seven-day mean: '+(risk.baseline===null?'Insufficient history':risk.baseline+' per day')+'</p>':'';
  $("#detail h3").insertAdjacentHTML("beforebegin",'<div class="explain"><div class="line"><b>Risk factors</b>'+score(risk)+'</div>'+factors+note+'<small>Maximum score 100 · original priority preserved</small></div>');

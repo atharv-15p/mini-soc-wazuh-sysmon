@@ -16,6 +16,7 @@ else:
 
 WEB = Path(__file__).with_name("web")
 FILES = {"/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
+         "/anomaly.js": ("anomaly.js", "text/javascript"),
          "/soar.js": ("soar.js", "text/javascript"),
          "/hunt.js": ("hunt.js", "text/javascript"),
          "/app.js": ("app.js", "text/javascript")}
@@ -38,6 +39,7 @@ def snapshot(db, folder, ir, demo):
             data[ticket]["origin"] = origin
         rows = ir.analytics.records(db)
         automation = ir.soar.snapshot(db)
+        detection = ir.anomaly.snapshot(db)
     finally:
         db.rollback()
     now = datetime.now(timezone.utc)
@@ -51,7 +53,7 @@ def snapshot(db, folder, ir, demo):
                       re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
     ranking = ir.risk.evaluate(data.values())
     return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
-                hunts=hunt.saved(db), soar=automation,
+                hunts=hunt.saved(db), soar=automation, anomaly=detection,
                 mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
                 status=ir.health(folder), stamp=ir.now())
 
@@ -93,6 +95,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self.path == "/api":
                     with closing(ir.database(folder)) as db:
                         return self.send(200, snapshot(db, folder, ir, srv.demo))
+                if self.path == "/anomaly-demo":
+                    return self.send(200, ir.anomaly.exercise())
                 if re.fullmatch(r"/report-\d{4}-\d\d-\d\d.pdf", self.path):
                     file = folder / self.path[1:]
                     if file.is_file() and not file.is_symlink():
