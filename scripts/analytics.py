@@ -39,13 +39,13 @@ def source_time(alert):
 def records(db):
     return db.execute("""SELECT c.priority,c.state,c.outcome,c.rule,c.observed,s.occurred,
         min(CASE WHEN h.state='open' THEN h.stamp END) AS opened,
-        min(CASE WHEN h.state IN ('investigating','contained','recovered','closed')
-             AND h.note NOT LIKE 'Automatic triage / %' AND h.note NOT LIKE 'DE-01 / %'
+        min(CASE WHEN h.state='acknowledged' OR h.state IN ('investigating','contained','recovered','closed')
+             AND (a.actor IS NOT NULL OR (h.note NOT LIKE 'Automatic triage / %' AND h.note NOT LIKE 'DE-01 / %'))
              THEN h.stamp END) AS responded,
         min(CASE WHEN h.state='closed' THEN h.stamp END) AS closed,
         EXISTS(SELECT 1 FROM matches m WHERE m.ticket=c.id AND m.source!='Lab exercise') AS matched,
         EXISTS(SELECT 1 FROM sequences q WHERE q.ticket=c.id) AS linked
-        FROM cases c JOIN history h ON c.id=h.ticket LEFT JOIN event_times s ON s.ticket=c.id
+        FROM cases c JOIN history h ON c.id=h.ticket LEFT JOIN case_actions a ON a.entry=h.id LEFT JOIN event_times s ON s.ticket=c.id
         GROUP BY c.id""").fetchall()
 
 

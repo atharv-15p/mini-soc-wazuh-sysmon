@@ -17,7 +17,8 @@ paths[10]="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6";
 paths[11]="M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6h-6zM9 6h6M6 9v9h9";
 paths[12]="M2 17h4l3-12 4 15 3-10 3 7h3M3 10h1M20 10h1";
 paths[13]="M2 4h20v13H2zM8 21h8M12 17v4";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account"];
+paths[15]="M3 6h18v15H3zM8 6V3h8v3M3 12h18M10 11v3h4v-3";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account","Case desk"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -37,7 +38,7 @@ async function api(path,body,pdf=false,credential=key){
 }
 function error(e){$("#error").hidden=false;$("#error").textContent=e.message}
 async function load(force=false){
- if(busy)return;
+ if(busy){if(!force)return;while(busy)await new Promise(resolve=>setTimeout(resolve,50))}
  busy=true;
  try{
   data=await api("/api");
@@ -112,7 +113,8 @@ function filter(){
 }
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
- $("nav").innerHTML=[0,10,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ $("nav").innerHTML=[0,12,10,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ if(page===12)desk.render();
  if(page===11)account.render();
  if(page===10)renderFleet();
  if(page===9)anomaly.render();
@@ -141,8 +143,9 @@ function render(){
 function detail(id){
  const c=data.cases.find(c=>c.id===Number(id));if(!c)return;
  $("#caseNo").textContent="Case #"+id;
- $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Endpoint",esc(c.endpoint))+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
+ $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Endpoint",esc(c.endpoint))+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n,actor])=>'<li><b>'+title(s)+(actor?' · '+esc(actor):'')+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
  (c.next.length&&data.user.role!=="viewer"?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
+ desk.detail(c);
  const risk=c.risk;
  hunt.context(c);
  anomaly.detail(c);
@@ -157,7 +160,7 @@ function detail(id){
  $("#next").onchange=change;change();
  $("dialog form").onsubmit=async e=>{
   e.preventDefault();const btn=$("dialog form button");btn.disabled=true;
-  try{await api("/transition",{id:c.id,state:$("#next").value,note:$("dialog textarea").value,outcome:$("#result").hidden?null:$("#outcome").value});dialog.close();await load(true)}
+  try{await api("/transition",{id:c.id,revision:c.revision,state:$("#next").value,note:$("dialog form textarea").value,outcome:$("#result").hidden?null:$("#outcome").value});dialog.close();await load(true)}
   catch(err){$(".error").textContent=err.message;btn.disabled=false}
  };
 }

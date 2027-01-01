@@ -19,7 +19,7 @@ if __package__:
     from . import soar
     from . import analytics
     from . import anomaly
-    from . import dashboard, fleet
+    from . import dashboard, fleet, collaboration
 else:
     import intelligence as ti
     import techniques
@@ -27,7 +27,7 @@ else:
     import soar
     import analytics
     import anomaly
-    import dashboard, fleet
+    import dashboard, fleet, collaboration
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -77,6 +77,7 @@ def database(folder):
         id INTEGER PRIMARY KEY, info TEXT NOT NULL);
     """)
     fleet.initialize(db)
+    collaboration.initialize(db)
     return db
 
 
@@ -178,18 +179,22 @@ def ingest(db, lines, automate=False, intel=None):
     return new
 
 
-def transition(db, ticket, state, note, outcome=None):
+def transition(db, ticket, state, note, outcome=None, actor=None, revision=None):
     if not note.strip() or len(note) > 500:
         raise ValueError("Enter a note of 1 to 500 characters.")
     with db:
         db.execute("BEGIN IMMEDIATE")
+        if actor:
+            collaboration.check(db, ticket, revision)
         row = db.execute("SELECT state FROM cases WHERE id=?", (ticket,)).fetchone()
         if not row or state not in STATES[row["state"]]:
             raise ValueError("Unknown case or invalid transition. Check the queue.")
         if (state == "closed" and outcome not in OUTCOMES) or (state != "closed" and outcome):
             raise ValueError("Provide --outcome only when closing a case. Closure requires it.")
         db.execute("UPDATE cases SET state=?, outcome=? WHERE id=?", (state, outcome, ticket))
-        db.execute("INSERT INTO history VALUES(NULL,?,?,?,?)", (ticket, now(), state, note.strip()))
+        entry = db.execute("INSERT INTO history VALUES(NULL,?,?,?,?)", (ticket, now(), state, note.strip()))
+        if actor:
+            db.execute("INSERT INTO case_actions VALUES(?,?,NULL)", (entry.lastrowid, actor))
         if state not in ("open", "investigating"):
             soar.cancel(db, ticket, now(), "Case advanced to " + state)
 
@@ -240,11 +245,12 @@ def escalate(db):
     with db:
         db.execute("BEGIN IMMEDIATE")
         rows = db.execute("""SELECT c.id,c.priority FROM cases c JOIN history h ON h.ticket=c.id
-            WHERE h.note LIKE 'Automatic triage / %' AND c.priority IN ('high','critical')
+            WHERE h.state='investigating' AND h.note LIKE 'Automatic triage / %'
+            AND NOT EXISTS (SELECT 1 FROM case_actions a WHERE a.entry=h.id) AND c.priority IN ('high','critical')
             AND c.state='investigating'
             AND datetime(h.stamp) <= datetime('now', CASE WHEN c.priority='critical'
                 THEN '-5 minutes' ELSE '-15 minutes' END)
-            AND NOT EXISTS (SELECT 1 FROM history e WHERE e.ticket=c.id AND e.state='escalated')
+            AND NOT EXISTS (SELECT 1 FROM history e WHERE e.ticket=c.id AND e.state IN ('escalated','acknowledged'))
             GROUP BY c.id""").fetchall()
         for ticket, priority in rows:
             db.execute("INSERT INTO history VALUES(NULL,?,?, 'escalated',?)",

@@ -21,6 +21,7 @@ jobs:
         run: |
           node --check scripts/web/app.js
           node --check scripts/web/account.js
+          node --check scripts/web/cases.js
           node --check scripts/web/hunt.js
           node --check scripts/web/soar.js
           node --check scripts/web/anomaly.js

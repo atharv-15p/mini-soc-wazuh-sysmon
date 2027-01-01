@@ -9,7 +9,7 @@ import threading
 import time
 
 ROLES = ("viewer", "analyst", "admin")
-REQUIRED = {"/transition": "analyst", "/hunt": "analyst", "/context": "analyst",
+REQUIRED = {"/case": "analyst", "/transition": "analyst", "/hunt": "analyst", "/context": "analyst",
             "/report": "analyst", "/soar": "analyst", "/endpoint": "admin",
             "/users": "admin", "/password": "viewer", "/logout": "viewer"}
 TTL = 8 * 3600
@@ -100,6 +100,11 @@ class Access:
             self.sessions = {k:v for k,v in self.sessions.items() if v[2] > now}
             self.sessions["Bearer " + token] = (name, role, now + TTL)
             return 200, dict(token=token)
+
+    def people(self):
+        with closing(self.connect()) as db:
+            return [r[0] for r in db.execute("""SELECT name FROM users
+                    WHERE enabled=1 AND role IN ('admin','analyst') ORDER BY name""")]
 
     def directory(self):
         with closing(self.connect()) as db:

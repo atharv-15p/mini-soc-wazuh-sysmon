@@ -12,6 +12,8 @@ The dashboard runs inside the [monitoring watcher](Continuous-Monitoring.md). It
 
 ![Dashboard with synthetic data](../assets/screenshots/unified.png)
 
+See the [Case desk](Case-Management.md) for analyst assignments, comments, deadlines and escalation review.
+
 ## Open an enabled dashboard
 
 From the repository root, use PowerShell on the Windows laptop.

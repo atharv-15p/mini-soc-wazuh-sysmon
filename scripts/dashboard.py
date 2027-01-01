@@ -15,7 +15,8 @@ else:
     import hunt, access
 
 WEB = Path(__file__).with_name("web")
-FILES = {"/account.js": ("account.js", "text/javascript"), "/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
+FILES = {"/cases.js": ("cases.js", "text/javascript"),
+         "/account.js": ("account.js", "text/javascript"), "/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
          "/anomaly.js": ("anomaly.js", "text/javascript"),
          "/soar.js": ("soar.js", "text/javascript"),
          "/hunt.js": ("hunt.js", "text/javascript"),
@@ -31,8 +32,7 @@ def snapshot(db, folder, ir, demo):
             data[ticket] = dict(r, title=ir.TITLES.get(r["rule"], "TCP peer match"),
                                 technique=ir.techniques.MAPPING.get(r["rule"]), history=[], hits=[],
                                 next=ir.STATES[r["state"]])
-        for row in db.execute("SELECT ticket,stamp,state,note FROM history ORDER BY id"):
-            data[row[0]]["history"].append(row[1:])
+        ir.collaboration.populate(db, data)
         for row in db.execute("SELECT ticket,source,indicator FROM matches"):
             data[row[0]]["hits"].append(row[1:])
         for ticket, origin in db.execute("SELECT ticket,origin FROM sequences"):
@@ -107,7 +107,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, auth.directory())
                 if self.path == "/api":
                     with closing(ir.database(folder)) as db:
-                        return self.send(200, dict(snapshot(db, folder, ir, srv.demo), user=user))
+                        return self.send(200, dict(snapshot(db, folder, ir, srv.demo), user=user,
+                                                   people=auth.people()))
                 if self.path == "/anomaly-demo":
                     return self.send(200, ir.anomaly.exercise())
                 if re.fullmatch(r"/report-\d{4}-\d\d-\d\d.pdf", self.path):
@@ -162,6 +163,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def operation(self, ir, folder, srv, request):
         with closing(ir.database(folder)) as db:
+            if self.path == "/case":
+                try:
+                    return self.send(200, ir.collaboration.change(db, self.actor, srv.access.people(),
+                                                                  request, ir.now()))
+                except ValueError as exc:
+                    return self.send(409, str(exc))
             if self.path == "/endpoint":
                 try:
                     return self.send(200, ir.fleet.manage(db, request))
@@ -188,7 +195,11 @@ class Handler(BaseHTTPRequestHandler):
                 ticket, state, note = request["id"], request["state"], request["note"]
                 if type(ticket) is not int or not isinstance(note, str) or not isinstance(state, str):
                     return self.send(400, "Invalid case data")
-                ir.transition(db, ticket, state, note, request.get("outcome") or None)
+                try:
+                    ir.transition(db, ticket, state, note, request.get("outcome") or None,
+                                  self.actor, request.get("revision"))
+                except ValueError as exc:
+                    return self.send(400, str(exc))
                 return self.send(200, True)
             if self.path == "/report":
                 path = ir.analytics.generate(db, folder, srv.demo, ir.atomic_write, force=True)

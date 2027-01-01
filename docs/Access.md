@@ -16,6 +16,7 @@ Run `python scripts/response.py dashboard open` from the project root after [ena
 | Review all endpoints, cases, notes, saved hunts and playbooks | Yes | Yes | Yes |
 | Search stored cases, export visible data and download existing reports | Yes | Yes | Yes |
 | Change own password and sign out | Yes | Yes | Yes |
+| Assign cases, comment, acknowledge and escalate | No | Yes | Yes |
 | Update incidents and run or approve lab playbooks | No | Yes | Yes |
 | Save or remove shared hunts, request live context and generate reports | No | Yes | Yes |
 | Change endpoint labels | No | No | Yes |

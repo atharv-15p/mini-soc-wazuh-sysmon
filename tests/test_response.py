@@ -94,6 +94,22 @@ class ResponseTests(unittest.TestCase):
         for category in ("Network", "Identity", "Defender"):
             self.assertIn(category + " |", page)
 
+    def test_acknowledged_late(self):
+        ir.ingest(self.db, ir.sample(), True)
+        with self.db:
+            self.db.execute("UPDATE history SET stamp=datetime('now','-6 minutes')")
+        cases = {r["id"]: dict(r, history=[]) for r in self.db.execute("SELECT * FROM cases")}
+        ir.collaboration.populate(self.db, cases)
+        self.assertEqual(cases[3]["sla"], "Overdue")
+        self.assertEqual(cases[2]["sla"], "Pending")
+        ir.collaboration.change(self.db, "owner", ["owner"],
+                                dict(id=3, action="acknowledge", revision=cases[3]["revision"]), ir.now())
+        self.assertEqual(ir.escalate(self.db), [])
+        for case in cases.values():
+            case["history"] = []
+        ir.collaboration.populate(self.db, cases)
+        self.assertEqual(cases[3]["sla"], "Late")
+
     def test_escalation(self):
         ir.ingest(self.db, ir.sample(), True)
         self.assertEqual(ir.escalate(self.db), [])

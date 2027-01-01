@@ -55,6 +55,7 @@ const account=(()=>{
   try{
    const directory=await api("/users");
    if(!target.isConnected)return;
+   data.people=directory.users.filter(u=>u.enabled&&u.role!=="viewer").map(u=>u.name);
    target.innerHTML='<article class="block"><h2>Create user</h2><form class="wrap" id="createUser">'+username+
     '<label>Role<select id="newRole">'+opts(roles)+'</select></label>'+password("initial","Initial password")+
     '<button class="primary">Add user</button></form>'+hint+'<p>Viewers read records. Analysts also work cases and run playbooks. Administrators manage endpoints and users.</p></article>'+

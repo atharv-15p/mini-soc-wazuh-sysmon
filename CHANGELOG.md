@@ -1,5 +1,12 @@
 # Release notes
 
+## v2.7.0 · Advanced case management and analyst collaboration
+
+- Add the Case desk with analyst workloads, ownership filters, escalation status and first-response deadlines.
+- Allow analysts and administrators to claim or reassign active cases, acknowledge alerts, add comments and resolve review requests.
+- Attribute dashboard actions to the signed-in account. Reject stale case updates if another session or the watcher changed the timeline.
+- Retain historical cases and apply response targets from their original opening times. See docs/Case-Management.md.
+
 ## v2.6.0 · Role-based access control and user management
 
 - Require a named account for dashboard records and actions. The private launcher authorizes initial administrator setup only.

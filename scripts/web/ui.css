@@ -99,3 +99,9 @@ aside{overflow-y:auto}.run{border-top:1px solid var(--line);padding:13px 0}
 #identity{color:var(--mint);overflow-wrap:anywhere}
 header,.tools{flex-wrap:wrap}
 @media(max-width:600px){#gate{margin:10vh 14px;padding:20px}.tools{gap:6px}.tools button{padding:7px}}
+
+.workrow{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr auto auto;gap:12px;align-items:center;width:100%;margin:6px 0;text-align:left}
+.workrow span:first-child{overflow-wrap:anywhere}
+.workrow .mltrack{margin:0}
+#detail .wrap{margin:10px 0}
+#detail [role=alert]{color:#ff818c}

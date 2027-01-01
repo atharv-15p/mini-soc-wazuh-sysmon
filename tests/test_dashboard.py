@@ -54,10 +54,10 @@ class DashboardTests(unittest.TestCase):
             self.assertNotIn(self.server.key[7:], body)
 
     def test_incident(self):
-        change = {"id": 1, "state": "investigating", "note": "Check event"}
+        change = {"id": 1, "revision": 1, "state": "investigating", "note": "Check event"}
         self.assertEqual(self.request("/transition", change)[0], 200)
         self.assertEqual(self.request("/transition", change)[0], 400)
-        change.update(state="closed", outcome="expected")
+        change.update(revision=4, state="closed", outcome="expected")
         self.assertEqual(self.request("/transition", change)[0], 200)
         data = json.loads(self.request("/api")[1])
         self.assertEqual(data["cases"][-1]["state"], "closed")
@@ -150,7 +150,7 @@ class DashboardTests(unittest.TestCase):
         self.create_session("viewer")
         self.assertEqual(self.request("/api")[0], 200)
         self.assertEqual(self.request("/users")[0], 403)
-        for route in ("users", "report", "transition", "endpoint", "context", "hunt", "soar"):
+        for route in ("case", "users", "report", "transition", "endpoint", "context", "hunt", "soar"):
             self.assertEqual(self.request("/"+route, {})[0], 403, route)
         self.assertEqual(self.request("/logout", {})[0], 200)
         self.assertEqual(self.request("/api")[0], 401)
@@ -158,7 +158,7 @@ class DashboardTests(unittest.TestCase):
     def test_analyst_and_audit(self):
         admin = self.key
         self.create_session("analyst")
-        self.assertEqual(self.request("/transition", dict(id=1, state="investigating", note="private note"))[0], 200)
+        self.assertEqual(self.request("/transition", dict(id=1, revision=1, state="investigating", note="private note"))[0], 200)
         self.assertEqual(self.request("/users", dict(action="role", name="second", role="admin"))[0], 403)
         self.assertEqual(self.request("/endpoint", {})[0], 403)
         self.key = admin
@@ -201,3 +201,47 @@ class DashboardTests(unittest.TestCase):
             for _ in range(8):
                 self.assertEqual(self.request("/login", self.credentials, auth=False)[0], 401)
             self.assertEqual(self.request("/login", self.credentials, auth=False)[0], 429)
+
+    def test_shared_case(self):
+        admin = self.key
+        self.create_session("analyst")
+        payload = dict(action="assign", id=1, owner="owner", actor="owner", revision=1)
+        self.assertEqual(self.request("/case", payload)[0], 200)
+        self.key = admin
+        self.assertEqual(self.request("/case", payload)[0], 409)
+        self.assertEqual(self.request("/transition", dict(id=1, state="investigating",
+                                                         revision=1, note="stale"))[0], 400)
+        case = json.loads(self.request("/api")[1])["cases"][-1]
+        self.assertEqual(case["owner"], "owner")
+        self.assertEqual(case["history"][-1][3], "second")
+        self.assertEqual(self.request("/case", dict(action="comment", note="findings",
+                                                    id=1, revision=case["revision"]))[0], 200)
+        case = json.loads(self.request("/api")[1])["cases"][-1]
+        self.assertEqual(case["history"][-1][3], "owner")
+        self.assertIsNone(case["responded"])
+        self.assertNotIn(b"findings", self.request("/users")[1])
+
+    def test_owner_eligibility(self):
+        admin = self.key
+        self.create_session("viewer")
+        self.key = admin
+        for name in ("second", "missing"):
+            self.assertEqual(self.request("/case", dict(action="assign", id=1, revision=1, owner=name))[0], 409)
+        self.assertEqual(self.request("/case", dict(action="comment", id=1, revision=1, note="  "))[0], 409)
+        self.assertEqual(self.request("/case", dict(action="comment", id=1, revision=1, note="a"*501))[0], 409)
+
+    def test_escalation_lifecycle(self):
+        def current():
+            return json.loads(self.request("/api")[1])["cases"][0]
+        for action, expected in (("escalate", True), ("review", False), ("acknowledge", False)):
+            self.assertEqual(self.request("/case", dict(id=3, revision=current()["revision"],
+                                                        action=action, note="lab"))[0], 200)
+            self.assertEqual(current()["escalated"], expected)
+        self.assertEqual(current()["sla"], "Met")
+        self.assertEqual(self.request("/case", dict(id=3, revision=current()["revision"],
+                                                    action="acknowledge"))[0], 409)
+        for state in ("investigating", "closed"):
+            self.assertEqual(self.request("/transition", dict(id=3, revision=current()["revision"],
+                             state=state, outcome="expected" if state=="closed" else None, note="lab"))[0], 200)
+        self.assertEqual(self.request("/case", dict(id=3, revision=current()["revision"],
+                                                    action="comment", note="late edit"))[0], 409)

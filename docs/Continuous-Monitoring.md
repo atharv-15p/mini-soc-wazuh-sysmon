@@ -53,7 +53,7 @@ The watcher waits 30 seconds after a successful pass and 60 seconds after a fail
 | Level 10–11 still investigating after 15 minutes | Record one escalation and request a Windows notification |
 | Level 12–15 still investigating after 5 minutes | Record one escalation and request a Windows notification |
 
-The clock starts at automatic triage. Escalation runs on the next watcher pass and leaves the case in investigation. Sign-in mode requests notifications for high and critical alerts only. Windows may suppress popups. No external messages are sent. Previously imported cases retain their existing state. No live files, accounts or firewall rules are changed.
+The automatic notification clock starts at automatic triage. An acknowledgement or previous escalation suppresses duplicate escalation. The [Case desk](Case-Management.md) measures first response from case opening. Escalation runs on the next watcher pass and leaves the case in investigation. Sign-in mode requests notifications for high and critical alerts only. Windows may suppress popups. No external messages are sent. Previously imported cases retain their existing state. No live files, accounts or firewall rules are changed.
 
 ## Verify the workflow
 

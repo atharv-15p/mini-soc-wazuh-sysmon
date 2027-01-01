@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Role-based access control and user management · v2.6.0
+## Advanced case management and analyst collaboration · v2.7.0
+
+Open **Case desk** to find unassigned incidents, check response deadlines and review analyst workloads. Claim a case, leave a handoff comment and request a second review. [Explore the workflow and response targets](docs/Case-Management.md).
+
+![Case desk showing three synthetic cases and analyst workloads](assets/screenshots/case-desk.png)
+
+## Role-based access control and user management
 
 Open the private dashboard launcher to create the first administrator. Select your account name to manage users, review activity or change your password. [Compare roles and set up access](docs/Access.md).
 
