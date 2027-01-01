@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Multi-endpoint monitoring and management · v2.5.0
+## Role-based access control and user management · v2.6.0
+
+Open the private dashboard launcher to create the first administrator. Select your account name to manage users, review activity or change your password. [Compare roles and set up access](docs/Access.md).
+
+![Account page with three synthetic dashboard users](assets/screenshots/accounts.png)
+
+## Multi-endpoint monitoring and management
 
 Open **Endpoints** to check Wazuh connections, find devices with urgent cases and assign local groups and importance labels. Select a device to review its history. [See the fleet guide](docs/Endpoints.md) for setup, scope and verification.
 

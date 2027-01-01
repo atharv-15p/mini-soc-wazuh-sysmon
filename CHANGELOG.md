@@ -1,5 +1,12 @@
 # Release notes
 
+## v2.6.0 · Role-based access control and user management
+
+- Require a named account for dashboard records and actions. The private launcher authorizes initial administrator setup only.
+- Add viewer, analyst and administrator permissions, account disabling, role changes, password resets and session revocation.
+- Record sign-ins, denied operations and dashboard changes in a local activity log.
+- After upgrading, reopen Launch.html and create the first administrator. See docs/Access.md for the permission matrix and local security boundaries.
+
 ## v2.5.0 · Multi-endpoint monitoring and management
 
 - Track Wazuh agent connections, including devices with no matching alerts. Show unknown status when inventory is unavailable or stale.

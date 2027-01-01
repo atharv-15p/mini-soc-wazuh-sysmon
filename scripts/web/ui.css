@@ -89,3 +89,13 @@ aside{overflow-y:auto}.run{border-top:1px solid var(--line);padding:13px 0}
 @media(max-width:1080px){aside{width:176px;padding:24px 10px}main{margin-left:176px}.keys{gap:7px}.grid{grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr)}article{padding:14px}.cards,.grid,.split{gap:10px}.metric strong{font-size:27px}}
 @media(max-width:900px){aside{position:static;width:100%;padding:14px}.brand{margin:0 6px 10px}.system,aside .cap{display:none}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap;padding:10px}main{margin:0;padding:20px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.grid,.split{grid-template-columns:1fr}main{padding:15px}.line{flex-wrap:wrap}.tools{width:100%;justify-content:space-between}input,select{max-width:100%}.chart text{font-size:17px}.metric strong{font-size:24px}.metric .ico{display:none}.wrap{min-width:0}.bar{gap:12px}.keys{gap:10px 22px}}
+
+.locked :is(aside,main),[hidden],.viewer :is([data-generate],#recent,#storeHunt,#removeHunt,[data-act]:not([data-act="download"])){display:none!important}
+#gate{max-width:420px;margin:12vh auto;padding:32px;border-top:3px solid var(--mint)}
+#gate h1{margin:10px 0 20px}
+#gate label,#gate input,#gate button,#adminPanel input,#personal input{display:block;width:100%}
+#gate input,#adminPanel input,#personal input{margin:6px 0 14px}
+#gate [role=alert]{color:#ff818c}
+#identity{color:var(--mint);overflow-wrap:anywhere}
+header,.tools{flex-wrap:wrap}
+@media(max-width:600px){#gate{margin:10vh 14px;padding:20px}.tools{gap:6px}.tools button{padding:7px}}

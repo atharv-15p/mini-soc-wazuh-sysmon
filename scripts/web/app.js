@@ -17,7 +17,7 @@ paths[10]="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6";
 paths[11]="M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6h-6zM9 6h6M6 9v9h9";
 paths[12]="M2 17h4l3-12 4 15 3-10 3 7h3M3 10h1M20 10h1";
 paths[13]="M2 4h20v13H2zM8 21h8M12 17v4";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints"];
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -26,13 +26,12 @@ const text=(s,attr)=>'<button class="text" '+attr+'>'+s+'</button>';
 const pair=(s,v)=>'<div class="pair"><span>'+s+'</span><b>'+v+'</b></div>';
 const opts=items=>items.map(i=>'<option value="'+esc(i)+'">'+title(i)+'</option>').join("");
 let page=0,days=28,weekly=false,query="",state="",severity="",data,busy=false;
-const key=location.hash.slice(1)||sessionStorage.getItem("key")||"";
-history.replaceState(null,"","/");
-sessionStorage.setItem("key",key);
-async function api(path,body,pdf=false){
- const config={headers:{Authorization:"Bearer "+key}};
+const key=sessionStorage.getItem("session")||"";
+async function api(path,body,pdf=false,credential=key){
+ const config={headers:{Authorization:"Bearer "+credential}};
  if(body){config.method="POST";config.headers["Content-Type"]="application/json";config.body=JSON.stringify(body)}
  const res=await fetch(path,config);
+ if(res.status===401&&key){account.clear();throw Error("Session ended")}
  if(!res.ok)throw Error(await res.json());
  return pdf?res.blob():res.json();
 }
@@ -42,13 +41,14 @@ async function load(force=false){
  busy=true;
  try{
   data=await api("/api");
+  account.show();
   $("#error").hidden=true;
   $("#mode").textContent=data.demo?"Synthetic demo":"Security operations";
   const ok=data.status.startsWith("Watcher running");
   $("#live").textContent=data.demo?"Demo mode":ok?"Watcher running":"Check watcher";
   $("#live").className=ok?"ok":"";
   $("#footer").textContent="Updated "+fmt(data.stamp)+" UTC   ·   Refreshes every 30 seconds   ·   "+(data.demo?"Synthetic workspace":data.status);
-  if(force||(!(page===10&&editing)&&!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
+  if(force||(page!==11&&!(page===10&&editing)&&!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
  }catch(e){$("#live").textContent="Disconnected";$("#live").className="";error(e)}
  finally{busy=false}
 }
@@ -113,6 +113,7 @@ function filter(){
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
  $("nav").innerHTML=[0,10,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ if(page===11)account.render();
  if(page===10)renderFleet();
  if(page===9)anomaly.render();
  if(page===8)soar.render();
@@ -141,7 +142,7 @@ function detail(id){
  const c=data.cases.find(c=>c.id===Number(id));if(!c)return;
  $("#caseNo").textContent="Case #"+id;
  $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Endpoint",esc(c.endpoint))+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
- (c.next.length?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
+ (c.next.length&&data.user.role!=="viewer"?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
  const risk=c.risk;
  hunt.context(c);
  anomaly.detail(c);
@@ -150,13 +151,13 @@ function detail(id){
  $("#detail h3").insertAdjacentHTML("beforebegin",'<div class="explain"><div class="line"><b>Risk factors</b>'+score(risk)+'</div>'+factors+note+'<small>Maximum score 100 · original priority preserved</small></div>');
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
- if(!c.next.length)return;
- $("form").insertAdjacentHTML("afterbegin","<p>Updates record your decisions in this queue only. They do not change the endpoint.</p>");
+ if(!c.next.length||data.user.role==="viewer")return;
+ $("dialog form").insertAdjacentHTML("afterbegin","<p>Updates record your decisions in this queue only. They do not change the endpoint.</p>");
  const change=()=>{$("#result").hidden=$("#next").value!=="closed";$("#outcome").required=!$("#result").hidden};
  $("#next").onchange=change;change();
- $("form").onsubmit=async e=>{
-  e.preventDefault();const btn=$("form button");btn.disabled=true;
-  try{await api("/transition",{id:c.id,state:$("#next").value,note:$("textarea").value,outcome:$("#result").hidden?null:$("#outcome").value});dialog.close();await load(true)}
+ $("dialog form").onsubmit=async e=>{
+  e.preventDefault();const btn=$("dialog form button");btn.disabled=true;
+  try{await api("/transition",{id:c.id,state:$("#next").value,note:$("dialog textarea").value,outcome:$("#result").hidden?null:$("#outcome").value});dialog.close();await load(true)}
   catch(err){$(".error").textContent=err.message;btn.disabled=false}
  };
 }
@@ -170,7 +171,7 @@ document.addEventListener("click",async e=>{
  if(b.id==="refresh")return load(true);
  if(b.id==="dismiss")return dialog.close();
  if(d.case)return detail(d.case);
- if(d.page!==undefined){page=Number(d.page);query=state=severity="";window.scrollTo(0,0)}
+ if(d.page!==undefined){if(page===10)editing=false;page=Number(d.page);query=state=severity="";window.scrollTo(0,0)}
  else if("reset" in d||d.search){page=1;query=d.search||"";state=severity=""}
  else if(d.days)days=Number(d.days);
  else if(d.bin)weekly=d.bin==="w";
@@ -225,6 +226,7 @@ function renderFleet(){
   '<div class="wrap"><label>Group <input maxlength="40" id="team" value="'+esc(current.team)+'" placeholder="Lab"></label><label>Importance <select id="importance">'+opts(["Standard","Important","Critical"])+'</select></label><button class="primary" id="savehost">Save settings</button><span role="status" id="saved"></span></div>'+
   '<h3>Case history · '+current.cases.length+'</h3>'+table(current.cases)+'</article>';
  $("#importance").value=current.importance;
+ if(data.user.role!=="admin"){$("#team").disabled=$("#importance").disabled=true;$("#savehost").hidden=true}
  $("#team").oninput=$("#importance").onchange=()=>{editing=true;$("#saved").textContent="Unsaved"};
  $("#closehost").onclick=()=>{selectedHost="";editing=false;renderFleet()};
  $("#savehost").onclick=async()=>{
@@ -234,4 +236,4 @@ function renderFleet(){
   }catch(e){error(e)}
  };
 }
-load(true);setInterval(()=>load(),30000);
+account.start();if(key)setInterval(()=>load(),30000);

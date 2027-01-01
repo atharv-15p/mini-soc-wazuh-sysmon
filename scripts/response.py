@@ -306,7 +306,7 @@ def watch(db, folder, demo, args):
                     server.stop()
                     server = None
                 ui_status = " | Dashboard ready" if server else ""
-            except OSError:
+            except (OSError, sqlite3.Error):
                 server = None
                 ui_status = " | Dashboard unavailable"
             warning = ti.maintain(folder) if not demo else ""

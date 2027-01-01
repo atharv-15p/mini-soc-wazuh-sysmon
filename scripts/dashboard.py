@@ -10,12 +10,12 @@ import secrets
 import threading
 
 if __package__:
-    from . import hunt
+    from . import hunt, access
 else:
-    import hunt
+    import hunt, access
 
 WEB = Path(__file__).with_name("web")
-FILES = {"/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
+FILES = {"/account.js": ("account.js", "text/javascript"), "/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
          "/anomaly.js": ("anomaly.js", "text/javascript"),
          "/soar.js": ("soar.js", "text/javascript"),
          "/hunt.js": ("hunt.js", "text/javascript"),
@@ -64,6 +64,8 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self, code, data, mime="application/json"):
+        if code == 200 and getattr(self, "actor", None):
+            self.server.access.record(self.actor, self.path[1:], self.subject)
         if mime == "application/json":
             data = json.dumps(data).encode()
         self.send_response(code)
@@ -88,14 +90,24 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "GET" and self.path in FILES:
             name, mime = FILES[self.path]
             return self.send(200, (WEB / name).read_bytes(), mime + "; charset=utf-8")
-        if not hmac.compare_digest(self.headers.get("Authorization", "").encode(), srv.key):
-            return self.send(401, "Reopen the private dashboard launcher.")
+        key = self.headers.get("Authorization", "")
+        auth = srv.access
         ir, folder = srv.ir, srv.folder
+        self.actor = None
         try:
             if self.command == "GET":
+                if self.path == "/setup":
+                    return self.send(200, auth.setup())
+                user = auth.session(key)
+                if not user:
+                    return self.send(401, "Sign in again.")
+                if self.path == "/users":
+                    if user["role"] != "admin":
+                        return self.send(403, "Administrator required.")
+                    return self.send(200, auth.directory())
                 if self.path == "/api":
                     with closing(ir.database(folder)) as db:
-                        return self.send(200, snapshot(db, folder, ir, srv.demo))
+                        return self.send(200, dict(snapshot(db, folder, ir, srv.demo), user=user))
                 if self.path == "/anomaly-demo":
                     return self.send(200, ir.anomaly.exercise())
                 if re.fullmatch(r"/report-\d{4}-\d\d-\d\d.pdf", self.path):
@@ -111,43 +123,76 @@ class Handler(BaseHTTPRequestHandler):
                 request = json.loads(self.rfile.read(size))
                 if not isinstance(request, dict):
                     return self.send(400, "Invalid request")
-                with closing(ir.database(folder)) as db:
-                    if self.path == "/endpoint":
-                        try:
-                            return self.send(200, ir.fleet.manage(db, request))
-                        except (ValueError, KeyError, TypeError, AttributeError):
-                            return self.send(400, "Check the endpoint, group and importance.")
-                    if self.path == "/hunt":
-                        try:
-                            return self.send(200, hunt.change(db, request))
-                        except (ValueError, KeyError, TypeError):
-                            return self.send(400, "Check the hunt name, filters and dates.")
-                    if self.path == "/soar":
-                        try:
-                            return self.send(200, ir.soar.action(db, request, ir))
-                        except ValueError as err:
-                            return self.send(400, str(err))
-                    if self.path == "/context":
-                        if srv.demo:
-                            return self.send(403, "Live lookup is disabled for demo cases.")
-                        try:
-                            return self.send(200, hunt.context(db, ir))
-                        except (OSError, ir.subprocess.SubprocessError):
-                            return self.send(503, "Wazuh unavailable. Stored cases are still searchable.")
-                    if self.path == "/transition":
-                        ticket, state, note = request["id"], request["state"], request["note"]
-                        if type(ticket) is not int or not isinstance(note, str) or not isinstance(state, str):
-                            return self.send(400, "Invalid case data")
-                        ir.transition(db, ticket, state, note, request.get("outcome") or None)
+                if self.path in ("/setup", "/login"):
+                    setup = self.path == "/setup"
+                    if setup and not hmac.compare_digest(key.encode(), srv.key):
+                        return self.send(403, "Open the private launcher for setup.")
+                    try:
+                        return self.send(*auth.login(request, setup))
+                    except ValueError as exc:
+                        return self.send(400, str(exc))
+                with auth.lock:
+                    user = auth.session(key)
+                    if not user:
+                        return self.send(401, "Sign in again.")
+                    name = user["name"]
+                    required = access.REQUIRED.get(self.path)
+                    if not required:
+                        return self.send(404, "Unavailable")
+                    if access.ROLES.index(user["role"]) < access.ROLES.index(required):
+                        auth.record(name, "denied", self.path)
+                        return self.send(403, "Your role cannot perform this action.")
+                    if self.path == "/logout":
+                        auth.sessions.pop(key, None)
+                        auth.record(name, "logout")
                         return self.send(200, True)
-                    if self.path == "/report":
-                        path = ir.analytics.generate(db, folder, srv.demo, ir.atomic_write, force=True)
-                        return self.send(200, path.name)
+                    if self.path in ("/users", "/password"):
+                        try:
+                            return self.send(200, auth.manage(name, request, self.path == "/password"))
+                        except ValueError as exc:
+                            return self.send(400, str(exc))
+                    self.actor = name
+                    self.subject = str(request["id"]) if type(request.get("id")) is int else ""
+                    return self.operation(ir, folder, srv, request)
             return self.send(404, "Unavailable")
         except (ValueError, TypeError, OverflowError, KeyError):
             return self.send(400, "Check the current case state, note and closure outcome.")
         except Exception:
             return self.send(500, "Check local storage and reporting dependencies.")
+
+    def operation(self, ir, folder, srv, request):
+        with closing(ir.database(folder)) as db:
+            if self.path == "/endpoint":
+                try:
+                    return self.send(200, ir.fleet.manage(db, request))
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    return self.send(400, "Check the endpoint, group and importance.")
+            if self.path == "/hunt":
+                try:
+                    return self.send(200, hunt.change(db, request))
+                except (ValueError, KeyError, TypeError):
+                    return self.send(400, "Check the hunt name, filters and dates.")
+            if self.path == "/soar":
+                try:
+                    return self.send(200, ir.soar.action(db, request, ir))
+                except ValueError as err:
+                    return self.send(400, str(err))
+            if self.path == "/context":
+                if srv.demo:
+                    return self.send(403, "Live lookup is disabled for demo cases.")
+                try:
+                    return self.send(200, hunt.context(db, ir))
+                except (OSError, ir.subprocess.SubprocessError):
+                    return self.send(503, "Wazuh unavailable. Stored cases are still searchable.")
+            if self.path == "/transition":
+                ticket, state, note = request["id"], request["state"], request["note"]
+                if type(ticket) is not int or not isinstance(note, str) or not isinstance(state, str):
+                    return self.send(400, "Invalid case data")
+                ir.transition(db, ticket, state, note, request.get("outcome") or None)
+                return self.send(200, True)
+            if self.path == "/report":
+                path = ir.analytics.generate(db, folder, srv.demo, ir.atomic_write, force=True)
+                return self.send(200, path.name)
 
     do_POST = do_GET
 
@@ -161,6 +206,7 @@ class Dashboard(ThreadingHTTPServer):
         return sock, address
 
     def __init__(self, folder, ir, demo):
+        self.access = access.Access(folder)
         super().__init__(("127.0.0.1", 0), Handler)
         self.folder, self.ir, self.demo = folder, ir, demo
         self.host = f"127.0.0.1:{self.server_port}"

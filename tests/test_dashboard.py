@@ -17,10 +17,15 @@ class DashboardTests(unittest.TestCase):
         db.close()
         self.server = ir.dashboard.Dashboard(self.folder, ir, True)
         self.addCleanup(self.server.stop)
+        self.key = self.server.key.decode()
+        self.credentials = dict(name="owner", password="isolated test fixture")
+        code, raw = self.request("/setup", self.credentials)
+        self.assertEqual(code, 200)
+        self.key = "Bearer " + json.loads(raw)["token"]
 
     def request(self, path, payload=None, auth=True, **headers):
         if auth:
-            headers["Authorization"] = self.server.key.decode()
+            headers["Authorization"] = self.key
         if payload is not None:
             headers.setdefault("Origin", self.server.url)
             headers["Content-Type"] = "application/json"
@@ -126,3 +131,73 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(json.loads(self.request("/context", {})[1]), {})
             live.side_effect = OSError()
             self.assertEqual(self.request("/context", {})[0], 503)
+
+    def create_session(self, role):
+        credentials = dict(name="second", password="another isolated fixture")
+        self.assertEqual(self.request("/users", dict(credentials, action="create", role=role))[0], 200)
+        code, raw = self.request("/login", credentials, auth=False)
+        self.assertEqual(code, 200)
+        self.key = "Bearer " + json.loads(raw)["token"]
+        return credentials
+
+    def test_launcher_cannot_read_or_repeat_setup(self):
+        self.key = self.server.key.decode()
+        self.assertEqual(self.request("/api")[0], 401)
+        self.assertEqual(self.request("/setup", self.credentials)[0], 403)
+        self.assertEqual(self.request("/setup", self.credentials, auth=False)[0], 403)
+
+    def test_viewer_boundaries(self):
+        self.create_session("viewer")
+        self.assertEqual(self.request("/api")[0], 200)
+        self.assertEqual(self.request("/users")[0], 403)
+        for route in ("users", "report", "transition", "endpoint", "context", "hunt", "soar"):
+            self.assertEqual(self.request("/"+route, {})[0], 403, route)
+        self.assertEqual(self.request("/logout", {})[0], 200)
+        self.assertEqual(self.request("/api")[0], 401)
+
+    def test_analyst_and_audit(self):
+        admin = self.key
+        self.create_session("analyst")
+        self.assertEqual(self.request("/transition", dict(id=1, state="investigating", note="private note"))[0], 200)
+        self.assertEqual(self.request("/users", dict(action="role", name="second", role="admin"))[0], 403)
+        self.assertEqual(self.request("/endpoint", {})[0], 403)
+        self.key = admin
+        raw = self.request("/users")[1]
+        for value in (b"private note", b"fixture", b"digest", b"salt"):
+            self.assertNotIn(value, raw)
+        self.assertTrue(any(r["action"] == "transition" and r["actor"] == "second"
+                            for r in json.loads(raw)["audit"]))
+
+    def test_disable_and_last_admin(self):
+        admin = self.key
+        creds = self.create_session("viewer")
+        second, self.key = self.key, admin
+        self.assertEqual(self.request("/users", dict(action="disable", name="OWNER"))[0], 400)
+        self.assertEqual(self.request("/users", dict(action="disable", name="second"))[0], 200)
+        self.key = second
+        self.assertEqual(self.request("/api")[0], 401)
+        self.assertEqual(self.request("/login", creds, auth=False)[0], 401)
+
+    def test_role_change_reset_and_expiry(self):
+        admin = self.key
+        creds = self.create_session("analyst")
+        second, self.key = self.key, admin
+        self.assertEqual(self.request("/users", dict(action="role", name="second", role="viewer"))[0], 200)
+        self.assertEqual(self.request("/users", dict(action="reset", name="second", password="replacement fixture"))[0], 200)
+        self.assertEqual(self.request("/login", creds, auth=False)[0], 401)
+        self.key = second
+        self.assertEqual(self.request("/api")[0], 401)
+        self.key = admin
+        with patch("time.monotonic", return_value=10**12):
+            self.assertEqual(self.request("/api")[0], 401)
+
+    def test_password_and_throttle(self):
+        body = dict(current=self.credentials["password"], password="short")
+        self.assertEqual(self.request("/password", body)[0], 400)
+        body["password"] = "changed isolated fixture"
+        self.assertEqual(self.request("/password", body)[0], 200)
+        self.assertEqual(self.request("/api")[0], 401)
+        with patch.object(ir.dashboard.access, "password_hash", return_value=b"wrong"):
+            for _ in range(8):
+                self.assertEqual(self.request("/login", self.credentials, auth=False)[0], 401)
+            self.assertEqual(self.request("/login", self.credentials, auth=False)[0], 429)

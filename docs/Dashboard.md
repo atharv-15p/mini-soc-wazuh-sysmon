@@ -21,7 +21,7 @@ python scripts/response.py status
 python scripts/response.py dashboard open
 ~~~
 
-Look for **Dashboard ready**. You can also double-click `evidence\response\Launch.html`. Always reopen that file after a watcher restart. The browser address changes. The original Wazuh dashboard remains available for raw event investigation on its existing port.
+Look for **Dashboard ready**. On first use, [create your administrator account](Access.md). You can also double-click `evidence\response\Launch.html`. Always reopen that file after a watcher restart. The browser address changes. The original Wazuh dashboard remains available for raw event investigation on its existing port.
 
 ## Upgrade from v1.9
 
@@ -67,9 +67,9 @@ The app polls every 30 seconds. It preserves open case forms and focused filters
 
 ## Local security and shutdown
 
-The watcher listens only on IPv4 loopback on a port chosen by Windows. It writes a private launcher with a random session key under the selected evidence folder. The browser removes the fragment from the address bar and uses tab session storage. Data requests require the key. Writes also require a matching browser origin and JSON. No web endpoint starts a shell or executes user commands.
+The watcher listens only on IPv4 loopback on a port chosen by Windows. Keep Launch.html private. It authorizes first-time administrator setup. Sign in for subsequent visits. See [roles and sessions](Access.md). Writes require a matching browser origin and JSON.
 
-Anyone who can read the launcher or access an authorized browser tab can view local records and change case status. Use a trusted single-user machine. Never share the launcher, browser storage, evidence folder or real incident screenshots. Do not expose this development server through a proxy or port forwarding.
+Use a trusted Windows account. Keep browser storage, evidence and incident screenshots private. Do not expose this development server through a proxy or port forwarding.
 
 ~~~powershell
 python scripts/response.py dashboard disable
