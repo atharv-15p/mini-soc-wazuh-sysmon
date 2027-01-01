@@ -15,8 +15,10 @@ jobs:
         run: ./tests/Validate.ps1
       - name: Check documentation links and Python syntax
         run: python tests/check_docs.py
-      - name: Test incident handling and local notifications
-        run: python -m unittest discover -s tests -p test_response.py
+      - name: Install PDF reporting support
+        run: python -m pip install -r requirements-reports.txt
+      - name: Test incident handling, analytics and PDF exports
+        run: python -m unittest discover -s tests -p "test_*.py"
       - name: Render a synthetic report
         shell: pwsh
         run: ./scripts/Network-Report.ps1 -Demo

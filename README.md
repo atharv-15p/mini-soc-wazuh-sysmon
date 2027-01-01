@@ -12,6 +12,8 @@
 
 The Windows agent forwards selected Security, Application, Sysmon and Microsoft Defender events to a local Wazuh stack. It also monitors a dedicated folder for changes and inventories hardware, Windows updates and installed software.
 
+**[Advanced SOC analytics and reporting · v1.9.0](docs/Analytics.md)** compares daily and weekly volumes, priorities, closure outcomes and response times. The watcher saves a local PDF each UTC day. [View a synthetic report](assets/demo/analytics-sample.pdf).
+
 **[MITRE ATT&CK mapping and detection engineering · v1.8.0](docs/Detection-Engineering.md)** maps four Wazuh rules and flags new accounts added to Administrators within ten minutes. Explore the [Navigator layer](config/attack-layer.json) and review the false-positive tuning exercise.
 
 **[Threat intelligence integration · v1.7.0](docs/Threat-Intelligence.md)** compares Wazuh alerts against local indicators. Optionally check established TCP peers against a downloaded IPsum feed. Matches appear in the incident queue with their source and priority.
@@ -35,6 +37,8 @@ The Windows agent forwards selected Security, Application, Sysmon and Microsoft 
 The Windows agent enrolls over TCP 1515 and forwards events over TCP 1514. The manager evaluates the [custom rules](config/mini_soc.xml). Filebeat sends alerts to the indexer, and Discover queries them through the dashboard. All three published ports bind to localhost.
 
 ## Demo and screenshots
+
+![Synthetic operations dashboard with daily volumes and response metrics](assets/screenshots/analytics.png)
 
 ![Synthetic ATT&CK overview and linked account cases](assets/screenshots/attack-demo.png)
 

@@ -15,9 +15,11 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 if __package__:
     from . import intelligence as ti
     from . import techniques
+    from . import analytics
 else:
     import intelligence as ti
     import techniques
+    import analytics
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -50,6 +52,8 @@ def database(folder):
         ticket INTEGER, source TEXT, indicator TEXT, PRIMARY KEY(ticket,source,indicator));
       CREATE TABLE IF NOT EXISTS sequences (
         ticket INTEGER PRIMARY KEY, origin INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS event_times (
+        ticket INTEGER PRIMARY KEY, occurred TEXT NOT NULL);
     """)
     return db
 
@@ -134,6 +138,11 @@ def ingest(db, lines, automate=False, intel=None):
                     db.execute("INSERT INTO history VALUES(NULL,?,?, 'investigating',?)",
                                (ticket, now(), "Automatic triage / " + playbook(rule)))
                 new.append((ticket, priority))
+            occurred = analytics.source_time(alert)
+            if occurred:
+                db.execute("""INSERT OR IGNORE INTO event_times
+                    SELECT id,? FROM cases WHERE event=? AND rule=? AND observed=?""",
+                           (occurred, event, rule, stamp.isoformat()))
         promoted = techniques.correlate(db, identity, now())
         if promoted:
             by_ticket = dict(new)
@@ -248,11 +257,12 @@ def watch(db, folder, demo, args):
     last = None
     failures = 0
     summary = ""
+    report_status = ""
 
     def heartbeat(state):
         atomic_write(folder / "health.json", json.dumps(dict(
             state=state, checked=now(), success=last, failures=failures,
-            automatic=args.auto, pid=os.getpid(), intel=summary)))
+            automatic=args.auto, pid=os.getpid(), intel=summary + report_status)))
 
     try:
         while not stop.exists():
@@ -276,6 +286,12 @@ def watch(db, folder, demo, args):
             else:
                 summary += " | TCP off"
             overdue = escalate(db) if args.auto else []
+            try:
+                analytics.generate(db, folder, demo, atomic_write)
+                report_status = " | Reports ready"
+            except Exception as exc:
+                # A locked PDF or missing optional dependency must not disable monitoring.
+                report_status = " | Report error " + type(exc).__name__
             heartbeat("retrying" if failures else "running")
             try:
                 render(db, folder, demo)
@@ -341,6 +357,8 @@ article strong{color:#f1f6ff}a{color:#8bbcf5}h2{margin-bottom:0}
 </style><main>"""
     page += f"<small>Mini SOC / {'Synthetic demo' if demo else 'Wazuh snapshot'} / {now()}</small>"
     page += f"<h1>Incident queue</h1><b>{active} active · {urgent} high or critical · {len(rows)-active} closed</b>"
+    if (folder / "analytics.html").exists():
+        page += '<p><a href="analytics.html">Open operations analytics</a></p>'
     page += "<p>Offline exercise</p>" if demo else f"<p>{escape(health(folder))}</p>"
     count = db.execute("SELECT count(DISTINCT ticket) FROM matches").fetchone()[0]
     page += f"<p><b>Threat intelligence</b> · {count} matched {'case' if count == 1 else 'cases'} including exercises</p>"
@@ -381,6 +399,7 @@ def main():
     sub.add_parser("status")
     sub.add_parser("stop")
     sub.add_parser("drill")
+    sub.add_parser("report")
     control = sub.add_parser("intel")
     control.add_argument("operation", choices=["enable", "disable", "refresh", "status", "tcp-off"])
     sync.add_argument("--notify", choices=RANK, help="Minimum priority for Windows alerts")
@@ -423,6 +442,11 @@ def main():
         return
     db = database(folder)
     try:
+        if args.action == "report":
+            print(analytics.generate(db, folder, args.demo, atomic_write, force=True))
+            print(folder / "analytics.html")
+            render(db, folder, args.demo)
+            return
         if args.action == "sync" and args.watch:
             return watch(db, folder, args.demo, args)
         if args.action == "update":
@@ -447,5 +471,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-    except (ValueError, OSError, sqlite3.Error, subprocess.SubprocessError, ti.HTTPException) as exc:
+    except (ImportError, ValueError, OSError, sqlite3.Error, subprocess.SubprocessError, ti.HTTPException) as exc:
         sys.exit(f"Response command stopped. {exc}")

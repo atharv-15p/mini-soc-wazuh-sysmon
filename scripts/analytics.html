@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<title>Mini SOC | Operations analytics</title>
+<style>
+*{box-sizing:border-box}
+body{background:#081728;color:#bed0e1;font:15px/1.5 "Segoe UI",sans-serif;max-width:1180px;margin:36px auto;padding:0 4%}
+header,.pair,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{flex-wrap:wrap}b,a{color:#60ebcd}header b{letter-spacing:2px;text-transform:uppercase;font-size:12px}
+h1,h2,strong{color:#f1f6ff;line-height:1.2}h1{font-size:clamp(30px,5vw,44px);margin:.55em 0}h2{font-size:19px;margin:0 0 17px}
+section,.weekly,.week:checked~.daily{display:none}
+#r7:checked~#p7,#r28:checked~#p28,#r84:checked~#p84,.week:checked~.weekly{display:block}
+input{position:absolute;opacity:0;width:1px}label{border:1px solid #36526a;border-radius:6px;padding:7px 13px;display:inline-block;cursor:pointer;font-size:13px}
+input:checked+label{background:#60ebcd;color:#081728;font-weight:600}input:focus-visible+label{outline:2px solid white}
+.cards,.grid{display:grid;gap:12px;margin-bottom:12px}.cards{grid-template-columns:repeat(5,1fr)}.grid{grid-template-columns:1.65fr 1fr}
+article{background:#10273e;padding:20px;border-radius:12px;min-width:0}.cards article{font-size:13px}
+strong{display:block;font-size:clamp(21px,3vw,33px);margin:6px 0}
+.bars{display:flex;height:124px;align-items:flex-end;gap:3px;border-bottom:1px solid #36526a;margin:30px 12px 30px 0}
+.bars div{position:relative;flex:1;height:100%;display:flex;align-items:flex-end}
+i{display:block;background:#60ebcd;width:100%;border-radius:3px 3px 0 0}
+.bars div:hover i,.bars div:focus i{background:#ffb36c}
+.bars div:hover:after,.bars div:focus:after{content:attr(data-tip);position:absolute;z-index:1;background:#fff;color:#081728;top:-25px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 5px;border-radius:4px;font-size:12px}
+small{position:absolute;bottom:-24px;white-space:nowrap;font-size:11px}.pair{padding:6px 0;border-bottom:1px solid #203b55}
+.row{display:grid;grid-template-columns:65px 1fr 32px;margin:26px 0}.row span{background:#213e56}.row i{height:9px;border-radius:3px}.row b{text-align:right}
+p,footer{font-size:13px}footer{padding:12px 0 30px}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.bars{gap:1px}article{padding:15px}.bars div:nth-child(n+2) small{transform:translateX(-25%)}}
+@media print{body{print-color-adjust:exact}article{break-inside:avoid}}
+</style>
+<header><b>Mini SOC &nbsp; / &nbsp; @MODE@</b><span>@STAMP@ &nbsp; · &nbsp; <a href="index.html">Incident queue</a></span></header>
+<h1>Operations analytics</h1>
+<input type="radio" name="range" id="r7"><label for="r7">7 days</label>
+<input type="radio" name="range" id="r28" checked><label for="r28">28 days</label>
+<input type="radio" name="range" id="r84"><label for="r84">84 days</label>
+@PANELS@
+<footer>Includes exercises. Priority and outcomes reflect the latest state of cases opened in each window. Today is partial.
+MTTD measures Windows event to Wazuh alert. MTTR measures case opening to first manual action. Closure measures opening to close.
+Means exclude missing and reversed timestamps. Hover or focus a bar for counts.</footer></html>

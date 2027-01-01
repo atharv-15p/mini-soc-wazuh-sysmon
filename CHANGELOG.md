@@ -1,5 +1,14 @@
 # Release notes
 
+## v1.9.0 · Advanced SOC analytics and reporting
+
+- Explore 7, 28 and 84 days of case activity with daily and weekly charts, priorities, outcomes and top sources.
+- Measure Windows event-to-alert delay, time to first manual response and closure duration with separate sample counts.
+- Generate a local 28-day PDF on the first watcher pass each UTC day or on demand.
+- Include a synthetic dashboard preview, sample PDF and automated tests for reporting.
+
+See docs/Analytics.md for metric definitions, PDF setup and privacy guidance.
+
 ## v1.8.0 · MITRE ATT&CK mapping and detection engineering
 
 - Add native Wazuh tags for T1059.003, T1059.001, T1136 and T1098.007. Show rule context in the incident queue and include an Enterprise Navigator layer.

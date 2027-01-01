@@ -1,5 +1,7 @@
 # Setup and validation
 
+For v1.9 reporting, [install the PDF dependency and configure analytics](Analytics.md#setup) before starting the watcher.
+
 For existing deployments, follow the [v1.8 rule deployment and verification steps](Detection-Engineering.md#deploy-and-verify).
 
 After configuring the watcher, see [threat intelligence integration](Threat-Intelligence.md) for the optional public feed, private indicators and TCP coverage.

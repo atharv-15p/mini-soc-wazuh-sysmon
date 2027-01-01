@@ -1,5 +1,7 @@
 # Automated incident response and continuous monitoring
 
+The watcher refreshes the [analytics dashboard and daily PDF](Analytics.md) locally. Install the PDF dependency for scheduled exports.
+
 See [threat intelligence](Threat-Intelligence.md) for optional TCP matching and daily feed downloads. With this feature enabled, escalation follows case priority, including high-priority indicator matches regardless of original rule level.
 
 The v1.6 watcher reads the local Wazuh manager, selects MiniSOC-Win alerts for rules 110101–110111 and records a playbook in the [incident queue](Incident-Response.md). The analyst decides what happened, whether to contain it and when to close the case.
