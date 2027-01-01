@@ -185,9 +185,10 @@ class ResponseTests(unittest.TestCase):
         with patch.object(ti, "download", return_value=b"<html>"):
             with self.assertRaises(ValueError):
                 ti.refresh(self.folder)
-        self.assertEqual(len(ti.snapshot(self.folder)[1]), 101)
-        with patch.object(ti.time, "time", return_value=9999999999):
-            self.assertFalse(ti.snapshot(self.folder)[1])
+        written = (self.folder / "ipsum.txt").stat().st_mtime
+        for age, count in [(-2, 0), (-0.01, 101), (0, 101), (2*ti.DAY-1, 101), (2*ti.DAY, 0)]:
+            with self.subTest(age=age), patch.object(ti.time, "time", return_value=written+age):
+                self.assertEqual(len(ti.snapshot(self.folder)[1]), count)
 
     def test_no_feed_request_by_default(self):
         with patch.object(ti, "download") as fetch:

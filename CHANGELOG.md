@@ -5,6 +5,7 @@
 - Route new automatic cases through six local playbooks, capture evidence metadata and record each execution.
 - Review high and critical cases before approving an isolated containment and recovery exercise. Decline, retry or inspect the run history.
 - Track preparation time and run outcomes in the SOAR dashboard and download per-run JSON summaries.
+- Handle up to one second of clock skew on newly written threat feeds and test the 48-hour expiry boundary.
 
 Live verification linked a Wazuh loopback alert to a single PB-02 run. Approval and recovery tests used synthetic cases. See docs/SOAR.md for upgrade instructions and limitations.
 

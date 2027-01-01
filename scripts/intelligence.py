@@ -10,6 +10,8 @@ import time
 
 FEED = "/stamparm/ipsum/master/levels/3.txt"
 DAY = 86400
+# Windows filesystem timestamps may lead the process clock just after a write.
+CLOCK_TOLERANCE = 1.0
 LIMIT = 8_000_000
 LAB = "intel.minisoc.test"
 
@@ -111,7 +113,7 @@ def snapshot(folder):
         try:
             stat = feed.stat()
             age = time.time() - stat.st_mtime
-            if 0 <= age < 2 * DAY:
+            if -CLOCK_TOLERANCE <= age < 2 * DAY:
                 addresses = cached(feed, stat.st_mtime_ns)
                 state = f"{len(addresses):,} IPs / {int(age / 3600)}h old"
             else:
@@ -171,7 +173,7 @@ def maintain(folder):
         return ""
     try:
         feed = folder / "ipsum.txt"
-        if feed.exists() and 0 <= time.time() - feed.stat().st_mtime < DAY:
+        if feed.exists() and -CLOCK_TOLERANCE <= time.time() - feed.stat().st_mtime < DAY:
             return ""
         _next_attempt = time.time() + 3600
         refresh(folder)
