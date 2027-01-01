@@ -4,6 +4,8 @@ See [the enhanced monitoring guide](Endpoint-Monitoring.md#triage) for endpoint 
 
 ## MITRE ATT&CK context
 
+See [detection engineering](Detection-Engineering.md) for the account mappings, the ten-minute sequence, live tuning results and the ATT&CK Navigator layer.
+
 | Test | Technique context | Evidence and limit |
 | --- | --- | --- |
 | 110101 | [T1059.003 · Windows Command Shell](https://attack.mitre.org/techniques/T1059/003/) | The event records a marked cmd.exe command. The control also uses cmd.exe. |

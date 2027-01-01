@@ -1,5 +1,7 @@
 # Setup and validation
 
+For existing deployments, follow the [v1.8 rule deployment and verification steps](Detection-Engineering.md#deploy-and-verify).
+
 After configuring the watcher, see [threat intelligence integration](Threat-Intelligence.md) for the optional public feed, private indicators and TCP coverage.
 
 For optional sign-in startup, automatic triage and escalation, see [continuous monitoring](Continuous-Monitoring.md). Choose one watcher mode per queue.

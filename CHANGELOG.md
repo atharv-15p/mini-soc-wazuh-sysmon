@@ -1,5 +1,13 @@
 # Release notes
 
+## v1.8.0 · MITRE ATT&CK mapping and detection engineering
+
+- Add native Wazuh tags for T1059.003, T1059.001, T1136 and T1098.007. Show rule context in the incident queue and include an Enterprise Navigator layer.
+- Link account creation and Administrators membership changes on the same agent within ten minutes. Raise the membership case to critical for review.
+- Narrow the PowerShell exercise after observing a false positive from the parent command.
+
+The repeat live run produced three process alerts, two technique tags and no extra wrapper alert. The account sequence was tested with synthetic events only. See docs/Detection-Engineering.md for evidence boundaries and rollout.
+
 ## v1.7.0 · Threat intelligence integration
 
 - Enrich new Wazuh cases using exact domain, IP and SHA-256 indicators from a private watchlist.

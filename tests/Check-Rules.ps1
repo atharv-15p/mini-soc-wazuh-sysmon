@@ -4,6 +4,9 @@ $rules=([xml](Get-Content "$repoRoot/config/mini_soc.xml" -Raw)).group.rule
 $cases=@(
     @('cmd.exe','/d /c echo MiniSOC-Shell','110101'),
     @('powershell.exe','-Command "Write-Output MiniSOC-Script"','110102'),
+    @('powershell.exe','-Command \\"Write-Output MiniSOC-Script\\"','110102'),
+    @('pwsh.exe','powershell -Command "Write-Output MiniSOC-Script"; Write-Output done',''),
+    @('pwsh.exe','Write-Output MiniSOC-ScriptExtra',''),
     @('findstr.exe','/L MiniSOC-Text','110103'),
     @('cmd.exe','/d /c echo MiniSOC-Control',''),
     @('cmd.exe','/c echo MiniSOC-ShellExtra',''),
@@ -22,4 +25,4 @@ foreach ($case in $cases) {
     }
     if (($ids -join ',') -ne $case[2]) { throw "Wrong rule for $case" }
 }
-Write-Host '7 static pattern checks passed using .NET regex. Live manager validation is separate.'
+Write-Host "$($cases.Count) static pattern checks passed using .NET regex. Live manager validation is separate."

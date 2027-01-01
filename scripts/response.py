@@ -14,8 +14,10 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 if __package__:
     from . import intelligence as ti
+    from . import techniques
 else:
     import intelligence as ti
+    import techniques
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -46,6 +48,8 @@ def database(folder):
       CREATE INDEX IF NOT EXISTS by_ticket ON history(ticket, state);
       CREATE TABLE IF NOT EXISTS matches (
         ticket INTEGER, source TEXT, indicator TEXT, PRIMARY KEY(ticket,source,indicator));
+      CREATE TABLE IF NOT EXISTS sequences (
+        ticket INTEGER PRIMARY KEY, origin INTEGER NOT NULL);
     """)
     return db
 
@@ -91,6 +95,7 @@ def tcp_cases(db, addresses, intel, automate):
 
 def ingest(db, lines, automate=False, intel=None):
     new = []
+    identity = []
     with db:
         for line in lines:
             try:
@@ -109,6 +114,9 @@ def ingest(db, lines, automate=False, intel=None):
                     continue
             except (KeyError, AttributeError, TypeError, ValueError):
                 continue
+            item = techniques.identity_event(alert, rule, stamp, event)
+            if item:
+                identity.append(item)
             priority = RANK[sum(level >= n for n in (6, 10, 12))]
             hits = ti.wazuh_hits(alert, intel) if intel else []
             if priority != "critical" and any(source != "Lab exercise" for source, _ in hits):
@@ -126,6 +134,11 @@ def ingest(db, lines, automate=False, intel=None):
                     db.execute("INSERT INTO history VALUES(NULL,?,?, 'investigating',?)",
                                (ticket, now(), "Automatic triage / " + playbook(rule)))
                 new.append((ticket, priority))
+        promoted = techniques.correlate(db, identity, now())
+        if promoted:
+            by_ticket = dict(new)
+            by_ticket.update((ticket, "critical") for ticket in promoted)
+            new = list(by_ticket.items())
     return new
 
 
@@ -191,7 +204,7 @@ def escalate(db):
         rows = db.execute("""SELECT c.id,c.priority FROM cases c JOIN history h ON h.ticket=c.id
             WHERE h.note LIKE 'Automatic triage / %' AND c.priority IN ('high','critical')
             AND c.state='investigating'
-            AND datetime(h.stamp) <= datetime('now', CASE WHEN c.level>=12
+            AND datetime(h.stamp) <= datetime('now', CASE WHEN c.priority='critical'
                 THEN '-5 minutes' ELSE '-15 minutes' END)
             AND NOT EXISTS (SELECT 1 FROM history e WHERE e.ticket=c.id AND e.state='escalated')
             GROUP BY c.id""").fetchall()
@@ -322,12 +335,17 @@ h1{font-size:clamp(28px,5vw,46px);margin:.3em 0}p,li{color:#bccde0}
 details{background:#10273e;border-left:4px solid #60ebcd;border-radius:6px;margin:14px 0;padding:18px}
 .high,.critical{border-color:#ffae79}.closed{border-color:#7891a7}
 summary{cursor:pointer}strong{display:inline-block;min-width:9em}li{margin:.6em 0}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));gap:10px}
+article{background:#10273e;color:#bccde0;padding:14px;border-radius:8px;font-size:14px}
+article strong{color:#f1f6ff}a{color:#8bbcf5}h2{margin-bottom:0}
 </style><main>"""
     page += f"<small>Mini SOC / {'Synthetic demo' if demo else 'Wazuh snapshot'} / {now()}</small>"
     page += f"<h1>Incident queue</h1><b>{active} active · {urgent} high or critical · {len(rows)-active} closed</b>"
-    page += f"<p>{escape(health(folder))}</p>"
+    page += "<p>Offline exercise</p>" if demo else f"<p>{escape(health(folder))}</p>"
     count = db.execute("SELECT count(DISTINCT ticket) FROM matches").fetchone()[0]
-    page += f"<p><b>Threat intelligence</b> · {count} matched cases including exercises</p>"
+    page += f"<p><b>Threat intelligence</b> · {count} matched {'case' if count == 1 else 'cases'} including exercises</p>"
+    page += techniques.overview(rows)
+    linked = {row[0] for row in db.execute("SELECT ticket FROM sequences")}
     for r in rows:
         t = r["id"]
         title = TITLES.get(r["rule"], "TCP peer match")
@@ -335,6 +353,10 @@ summary{cursor:pointer}strong{display:inline-block;min-width:9em}li{margin:.6em 
                      else "Windows TCP snapshot")
         hits = db.execute("SELECT source,indicator FROM matches WHERE ticket=?", (t,)).fetchall()
         badge = " · IOC" if hits else ""
+        if r["rule"] in techniques.MAPPING:
+            badge += " · " + techniques.MAPPING[r["rule"]]
+        if t in linked:
+            badge += " · DE-01"
         page += f"""<details class="{r['priority']} {r['state']}"><summary>
 <strong>#{t} · {r['priority'].upper()}</strong> {title}{badge} · {r['state']} {r['outcome'] or ''}
 </summary><p>{reference}<br>Event {escape(r['event'])} · {r['observed']}</p>"""

@@ -7,6 +7,21 @@ from unittest.mock import patch
 
 from scripts import response as ir
 from scripts import intelligence as ti
+from scripts import techniques as attack
+
+
+def identity_pair(seconds=60, member="S-1-5-21-1-2-3-1001", agent="001", group="S-1-5-32-544"):
+    from datetime import datetime, timedelta, timezone
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    result = []
+    for i, fields in enumerate([dict(targetSid="S-1-5-21-1-2-3-1001"),
+                                dict(memberSid=member, targetSid=group)]):
+        result.append(json.dumps(dict(
+            agent=dict(name="MiniSOC-Win", id=agent if i else "001"), id=f"100.{i}",
+            timestamp=(start + timedelta(seconds=i * seconds)).isoformat(),
+            rule=dict(id=110104+i, level=8+i*2),
+            data=dict(win=dict(system=dict(eventID=4732 if i else 4720), eventdata=fields)))))
+    return result
 
 
 class ResponseTests(unittest.TestCase):
@@ -185,3 +200,38 @@ class ResponseTests(unittest.TestCase):
         self.assertFalse(intel[0])
         self.assertIn("invalid", intel[2])
         self.assertFalse(ti.wazuh_hits({"data": {"win": None}}, intel))
+
+    def test_technique_layer(self):
+        self.assertEqual(attack.MAPPING, {110101: "T1059.003", 110102: "T1059.001",
+                                         110104: "T1136", 110105: "T1098.007"})
+        layer = json.loads(attack.RULES.with_name("attack-layer.json").read_text(encoding="utf-8"))
+        self.assertEqual(layer, attack.navigator())
+
+    def test_sequence_boundary_and_replay(self):
+        lines = identity_pair(600)
+        self.assertEqual(ir.ingest(self.db, lines, True), [(1, "medium"), (2, "critical")])
+        self.assertFalse(ir.ingest(self.db, lines, True))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM sequences").fetchone()[0], 1)
+        self.assertNotIn("S-1-5-21", "\n".join(self.db.iterdump()))
+        page = ir.render(self.db, self.folder, True).read_text(encoding="utf-8")
+        for text in ["T1098.007", "DE-01", "case #1"]:
+            self.assertIn(text, page)
+
+    def test_out_of_order_delivery(self):
+        lines = identity_pair()
+        ir.ingest(self.db, lines[1:], True)
+        self.assertIn((1, "critical"), ir.ingest(self.db, reversed(lines), True))
+
+    def test_sequence_negative_controls(self):
+        for settings in [dict(seconds=601), dict(seconds=-1), dict(agent="002"), dict(member=None),
+                         dict(member="S-1-5-21-1-2-3-1002"), dict(group="S-1-5-32-545")]:
+            with self.subTest(settings=settings):
+                ir.ingest(self.db, identity_pair(**settings), True)
+                self.assertEqual(self.db.execute("SELECT count(*) FROM sequences").fetchone()[0], 0)
+
+    def test_closed_case_unchanged(self):
+        lines = identity_pair()
+        ir.ingest(self.db, lines[1:], True)
+        ir.transition(self.db, 1, "closed", "Reviewed", "expected")
+        ir.ingest(self.db, lines, True)
+        self.assertEqual(self.db.execute("SELECT priority FROM cases WHERE id=1").fetchone()[0], "high")

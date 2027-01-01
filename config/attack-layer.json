@@ -1,0 +1,49 @@
+{
+  "name": "Mini SOC | Rule context",
+  "domain": "enterprise-attack",
+  "versions": {
+    "navigator": "4.9.0",
+    "layer": "4.5"
+  },
+  "description": "Lab exercises and account change signals. No incident data or coverage score.",
+  "techniques": [
+    {
+      "techniqueID": "T1059.003",
+      "color": "#8bbcf5",
+      "comment": "Rule 110101 / Lab exercise / Windows Command Shell"
+    },
+    {
+      "techniqueID": "T1059.001",
+      "color": "#8bbcf5",
+      "comment": "Rule 110102 / Lab exercise / PowerShell"
+    },
+    {
+      "techniqueID": "T1136",
+      "color": "#60ebcd",
+      "comment": "Rule 110104 / Account change / Create Account"
+    },
+    {
+      "techniqueID": "T1098.007",
+      "color": "#60ebcd",
+      "comment": "Rule 110105 / Account change / Additional Local or Domain Groups"
+    },
+    {
+      "techniqueID": "T1059",
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1098",
+      "showSubtechniques": true
+    }
+  ],
+  "legendItems": [
+    {
+      "label": "Lab exercise",
+      "color": "#8bbcf5"
+    },
+    {
+      "label": "Account change",
+      "color": "#60ebcd"
+    }
+  ]
+}
