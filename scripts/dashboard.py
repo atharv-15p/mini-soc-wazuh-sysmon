@@ -16,6 +16,7 @@ else:
 
 WEB = Path(__file__).with_name("web")
 FILES = {"/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
+         "/soar.js": ("soar.js", "text/javascript"),
          "/hunt.js": ("hunt.js", "text/javascript"),
          "/app.js": ("app.js", "text/javascript")}
 
@@ -36,6 +37,7 @@ def snapshot(db, folder, ir, demo):
         for ticket, origin in db.execute("SELECT ticket,origin FROM sequences"):
             data[ticket]["origin"] = origin
         rows = ir.analytics.records(db)
+        automation = ir.soar.snapshot(db)
     finally:
         db.rollback()
     now = datetime.now(timezone.utc)
@@ -49,7 +51,7 @@ def snapshot(db, folder, ir, demo):
                       re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
     ranking = ir.risk.evaluate(data.values())
     return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
-                hunts=hunt.saved(db),
+                hunts=hunt.saved(db), soar=automation,
                 mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
                 status=ir.health(folder), stamp=ir.now())
 
@@ -110,6 +112,11 @@ class Handler(BaseHTTPRequestHandler):
                             return self.send(200, hunt.change(db, request))
                         except (ValueError, KeyError, TypeError):
                             return self.send(400, "Check the hunt name, filters and dates.")
+                    if self.path == "/soar":
+                        try:
+                            return self.send(200, ir.soar.action(db, request, ir))
+                        except ValueError as err:
+                            return self.send(400, str(err))
                     if self.path == "/context":
                         if srv.demo:
                             return self.send(403, "Live lookup is disabled for demo cases.")

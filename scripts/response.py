@@ -16,12 +16,14 @@ if __package__:
     from . import intelligence as ti
     from . import techniques
     from . import risk
+    from . import soar
     from . import analytics
     from . import dashboard
 else:
     import intelligence as ti
     import techniques
     import risk
+    import soar
     import analytics
     import dashboard
 
@@ -60,6 +62,13 @@ def database(folder):
         ticket INTEGER PRIMARY KEY, occurred TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS hunts (
         name TEXT PRIMARY KEY COLLATE NOCASE, filters TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS runs (
+        id INTEGER PRIMARY KEY, ticket INTEGER NOT NULL, book TEXT NOT NULL,
+        trigger TEXT, started TEXT, status TEXT, evidence TEXT, elapsed REAL,
+        UNIQUE(ticket,book));
+      CREATE INDEX IF NOT EXISTS cases_by_rule ON cases(rule, observed);
+      CREATE TABLE IF NOT EXISTS run_steps (
+        id INTEGER PRIMARY KEY, run INTEGER NOT NULL, stamp TEXT, label TEXT);
     """)
     return db
 
@@ -100,6 +109,8 @@ def tcp_cases(db, addresses, intel, automate):
                     db.execute("INSERT INTO history VALUES(NULL,?,?, 'investigating',?)",
                                (ticket, stamp, "Automatic triage / Check the peer, process and feed age."))
                 new.append((ticket, "high"))
+                if automate:
+                    soar.start(db, ticket, stamp, techniques.MAPPING)
     return new
 
 
@@ -154,6 +165,9 @@ def ingest(db, lines, automate=False, intel=None):
             by_ticket = dict(new)
             by_ticket.update((ticket, "critical") for ticket in promoted)
             new = list(by_ticket.items())
+        if automate:
+            for ticket, _ in new:
+                soar.start(db, ticket, now(), techniques.MAPPING)
     return new
 
 
@@ -169,6 +183,8 @@ def transition(db, ticket, state, note, outcome=None):
             raise ValueError("Provide --outcome only when closing a case. Closure requires it.")
         db.execute("UPDATE cases SET state=?, outcome=? WHERE id=?", (state, outcome, ticket))
         db.execute("INSERT INTO history VALUES(NULL,?,?,?,?)", (ticket, now(), state, note.strip()))
+        if state not in ("open", "investigating"):
+            soar.cancel(db, ticket, now(), "Case advanced to " + state)
 
 
 def live():

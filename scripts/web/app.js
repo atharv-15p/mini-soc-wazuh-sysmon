@@ -14,7 +14,8 @@ const paths=[
 const icon=i=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>';
 paths[9]="M2 12h4l3-8 5 16 3-8h5";
 paths[10]="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting"];
+paths[11]="M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6h-6zM9 6h6M6 9v9h9";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -109,7 +110,8 @@ function filter(){
 }
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
- $("nav").innerHTML=[0,6,1,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i===6?9:i===7?10:i)+esc(pages[i])+'</button>').join("");
+ $("nav").innerHTML=[0,6,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ if(page===8)soar.render();
  if(page===7)hunt.render();
  $("h1").textContent=page?pages[page]:"Operations overview";
  const cases=data.cases,w=data.windows[days];

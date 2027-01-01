@@ -50,6 +50,14 @@ dialog::backdrop{background:#010918a8}dialog h2{font-size:23px;margin:20px 0 6px
 dialog li{padding:0 0 16px 6px;white-space:pre-wrap}dialog ol{padding-left:20px}
 dialog textarea,dialog select{display:block;width:100%;margin:7px 0 15px}
 #error,.error{color:#ffb0a1;margin-bottom:15px}
+aside{overflow-y:auto}.run{border-top:1px solid var(--line);padding:13px 0}
+.run summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.run summary:before{content:"+";color:var(--mint);font-size:19px}.run[open] summary:before{content:"−"}
+.run summary .pill{margin-left:auto}.run summary b{color:var(--ink)}
+.run .split{margin:15px 0 4px}.run .split>div{background:var(--bg);padding:16px;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.run .pair{padding:5px 0;font-size:13px}.run ol{padding-left:18px;margin-bottom:0}.run li{padding:4px 0}
+.run small{display:block}.run .wrap{margin-top:13px}
+#manualCase{max-width:100%}#soarNotice{color:var(--mint)}.run .primary{background:#ffca8b}
 .hfields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:18px 0}
 .hfields label{font-size:12px;color:var(--dim);min-width:0}
 .hfields :is(input,select){width:100%;color:var(--ink);margin-top:5px;font-size:14px;min-height:42px}

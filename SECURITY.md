@@ -1,5 +1,7 @@
 # Lab safety and data handling
 
+SOAR decisions are available to the current dashboard session. A valid launcher grants approval access. Only the fixed, isolated marker exercise runs on approval. Downloaded JSON includes case references and timing information. Keep it private. See [SOAR safety limits](docs/SOAR.md#metrics-and-limits).
+
 Saved hunts can contain private identifiers. The optional manager lookup returns selected event fields to the authorized browser tab. Reload to clear them. CSV and JSON downloads may be outside the project. Keep them private and review the [export scope](docs/Threat-Hunting.md#save-and-export) before sharing.
 
 The optional [local dashboard](docs/Dashboard.md#local-security-and-shutdown) creates a private Launch.html file inside evidence. Treat it as a credential. Anyone with the key can view case data, submit updates and download reports. Keep this single-user server on loopback and protect both the project directory and downloaded PDFs.

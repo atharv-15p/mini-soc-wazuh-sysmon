@@ -1,5 +1,7 @@
 # Setup and validation
 
+For v2.3, see the [SOAR upgrade and verification guide](SOAR.md#upgrade-and-verify).
+
 For v2.2, see [upgrading and verifying Threat hunting](Threat-Hunting.md#upgrade-and-verify).
 
 For v2.1, see the [risk queue upgrade and validation steps](Risk-Scoring.md#upgrade-and-validate).

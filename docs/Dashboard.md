@@ -1,5 +1,7 @@
 # Unified SOC management dashboard
 
+Choose [SOAR](SOAR.md) to review automatically prepared evidence, approve isolated exercises, inspect run history and download a run summary.
+
 Open [Threat hunting](Threat-Hunting.md) for field filters, saved queries, an interactive activity timeline and CSV or JSON exports.
 
 Use the [Risk queue](Risk-Scoring.md) to review active investigations in descending risk order. Expand low-risk connection groups to inspect each original case.

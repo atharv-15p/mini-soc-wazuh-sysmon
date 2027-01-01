@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Advanced log search and threat hunting · v2.2.0
+## Security orchestration and automated playbooks · v2.3.0
+
+Six local playbooks prepare evidence and guide review for incoming cases. Inspect the execution history, approve an isolated recovery exercise and export a run as JSON. [Explore SOAR and its safety limits](docs/SOAR.md).
+
+![SOAR workspace showing a synthetic Defender exercise](assets/screenshots/soar.png)
+
+## Advanced log search and threat hunting
 
 Search retained events by UTC date, rule, priority, ATT&CK technique or indicator. Load recent Wazuh fields on demand, save private searches and export filtered case summaries. [Try three example hunts](docs/Threat-Hunting.md#three-starting-hunts).
 

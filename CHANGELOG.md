@@ -1,5 +1,13 @@
 # Release notes
 
+## v2.3.0 · Security orchestration and automated playbooks
+
+- Route new automatic cases through six local playbooks, capture evidence metadata and record each execution.
+- Review high and critical cases before approving an isolated containment and recovery exercise. Decline, retry or inspect the run history.
+- Track preparation time and run outcomes in the SOAR dashboard and download per-run JSON summaries.
+
+Live verification linked a Wazuh loopback alert to a single PB-02 run. Approval and recovery tests used synthetic cases. See docs/SOAR.md for upgrade instructions and limitations.
+
 ## v2.2.0 · Advanced log search and threat hunting
 
 - Search retained Wazuh and TCP cases by date, priority, level, source, rule, state, ATT&CK technique and indicator.

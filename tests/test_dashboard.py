@@ -43,7 +43,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.request("/Launch.html")[0], 404)
 
     def test_assets(self):
-        for path in ("/", "/app.js", "/hunt.js", "/ui.css"):
+        for path in ("/", "/app.js", "/hunt.js", "/soar.js", "/ui.css"):
             code, body = self.request(path, auth=False)
             self.assertEqual(code, 200)
             self.assertNotIn(self.server.key[7:], body)
@@ -66,6 +66,15 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.request(path, auth=False)[0], 401)
         self.assertTrue(self.request(path)[1].startswith(b"%PDF"))
         self.assertEqual(self.request("/report-invalid.pdf")[0], 404)
+
+    def test_playbook_permissions(self):
+        body = {"action":"start","id":2}
+        self.assertEqual(self.request("/soar",body,auth=False)[0],401)
+        self.assertEqual(self.request("/soar",body,Origin="https://example.test")[0],403)
+        self.assertEqual(self.request("/soar",body)[0],200)
+        self.assertEqual(self.request("/soar",body)[0],400)
+        self.assertEqual(self.request("/soar",{"action":"decline","id":1})[0],200)
+        self.assertEqual(json.loads(self.request("/api")[1])["soar"]["runs"][0]["status"],"declined")
 
     def test_save_restore_delete(self):
         body = {"action": "save", "name": "Shell", "filters": {"technique": "T1059.003"}}
