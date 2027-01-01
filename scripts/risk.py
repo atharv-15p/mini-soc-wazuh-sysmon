@@ -13,6 +13,17 @@ def band(score):
 def evaluate(cases):
     """Annotate presentation copies. Never write to case or history records."""
     cases = list(cases)
+    hosts = defaultdict(list)
+    for case in cases:
+        hosts[case.get("endpoint")].append(case)
+    if len(hosts) > 1:
+        parts = [evaluate(rows) for rows in hosts.values()]
+        times = {c["id"]: datetime.fromisoformat(c["observed"]) for c in cases}
+        groups = [g for part in parts for g in part["groups"]]
+        groups.sort(key=lambda g: (g["score"], times[g["ids"][-1]]), reverse=True)
+        return dict(groups=groups, active=sum(p["active"] for p in parts),
+                    feedback=sum((p["feedback"] for p in parts), Counter()),
+                    baselineDays=min(p["baselineDays"] for p in parts))
     times = {c["id"]: datetime.fromisoformat(c["observed"]).astimezone(timezone.utc)
              for c in cases}
     ordered = sorted(cases, key=lambda c: (times[c["id"]], c["id"]))
@@ -77,7 +88,7 @@ def notifications(db, new):
     if not new:
         return []
     cases = {row["id"]: dict(row, title="", hits=[]) for row in db.execute(
-        "SELECT id,observed,rule,level,priority,state,outcome FROM cases")}
+        "SELECT id,endpoint,observed,rule,level,priority,state,outcome FROM cases")}
     for ticket, source in db.execute("SELECT ticket,source FROM matches"):
         cases[ticket]["hits"].append((source, None))
     for ticket, origin in db.execute("SELECT ticket,origin FROM sequences"):

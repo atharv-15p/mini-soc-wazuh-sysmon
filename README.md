@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Machine learning–based anomaly detection · v2.4.0
+## Multi-endpoint monitoring and management · v2.5.0
+
+Open **Endpoints** to check Wazuh connections, find devices with urgent cases and assign local groups and importance labels. Select a device to review its history. [See the fleet guide](docs/Endpoints.md) for setup, scope and verification.
+
+![Synthetic endpoint inventory with three example agents](assets/screenshots/endpoints.png)
+
+## Machine learning–based anomaly detection
 
 Open **Anomalies** to compare current activity with the previous 30 days of local cases. Inspect the largest differences, check whether enough history is available or [run an isolated synthetic exercise](docs/Anomaly-Detection.md#try-it-immediately).
 

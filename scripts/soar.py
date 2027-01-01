@@ -44,9 +44,9 @@ def start(db, ticket, stamp, mapping, manual=False):
     evidence.update(technique=mapping.get(row["rule"]), sources=sources,
                     alert=row["event"] if row["rule"] else None)
     evidence["previous_hour"] = db.execute("""SELECT count(*) FROM cases
-        WHERE rule=? AND id!=? AND julianday(observed) BETWEEN
+        WHERE endpoint=? AND rule=? AND id!=? AND julianday(observed) BETWEEN
         julianday(?,'-1 hour') AND julianday(?)""",
-        (row["rule"], ticket, row["observed"], row["observed"])).fetchone()[0]
+        (row["endpoint"], row["rule"], ticket, row["observed"], row["observed"])).fetchone()[0]
     state = "pending" if row["priority"] in ("high", "critical") else "completed"
     cur = db.execute("""INSERT INTO runs(ticket,book,trigger,started,status,evidence,elapsed)
         VALUES(?,?,?,?,?,?,0) ON CONFLICT(ticket,book) DO NOTHING""",

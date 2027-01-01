@@ -46,7 +46,7 @@ Each batch triggers at most one Windows notification with a count and highest pr
 | 10–11 | high | Review privileged access promptly |
 | 12–15 | critical | Review Defender evidence and remediation first |
 
-Only rules 110101–110111 from MiniSOC-Win qualify. Built-in file integrity alerts and unrelated Wazuh rules stay in Wazuh. The priority reflects the rule level and does not establish compromise.
+Only rules 110101–110111 from [monitored endpoints](Endpoints.md) qualify. Built-in file integrity alerts and unrelated Wazuh rules stay in Wazuh. The priority reflects the rule level and does not establish compromise.
 
 ## Repeat the live check
 

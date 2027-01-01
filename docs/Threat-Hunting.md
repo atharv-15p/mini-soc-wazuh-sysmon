@@ -6,7 +6,7 @@ Choose **Threat hunting** in the [local dashboard](Dashboard.md). Search all ret
 
 ## Search scope
 
-The default search covers the local case database for selected MiniSOC-Win Wazuh alerts and matching TCP observations. It can run while the manager is offline. It does not search the entire Wazuh index, raw packet captures, all Windows logs, analyst notes or command lines.
+The default search covers the local case database for selected Wazuh alerts across [endpoints](Endpoints.md) and matching TCP observations. It can run while the manager is offline. It does not search the entire Wazuh index, raw packet captures, all Windows logs, analyst notes or command lines.
 
 **Load recent fields** requests the last 5,000 lines of the active manager alert log. The local server checks the agent name, Wazuh alert ID and rule against existing tickets. Where available it returns the Windows event ID, executable basename, source or destination IP, DNS name, HTTP host and SHA-256. These additional fields appear in the case drawer and search results can match them. This lookup does not create new cases, retain raw logs or contact an external service.
 

@@ -1,5 +1,6 @@
 "use strict";
 const anomaly=(()=>{
+ let endpoint="001:MiniSOC-Win";
  let demo=null,flagged=false,selected=null;
  const badge=r=>'<span class="pill '+(r.flagged?'high':'low')+'">'+(r.flagged?'Unusual':'Within range')+'</span>';
  const reason=r=>esc(r.reasons.join(" · ")||"Identical neighbors");
@@ -24,8 +25,9 @@ const anomaly=(()=>{
     '<div class="threshold" style="bottom:'+100/peak+'%"></div></div><p id="mlpoint"></p></article>';
  }
  function render(){
-  const model=demo?demo.model:data.anomaly.model;
-  const results=demo?demo.rows:data.cases.filter(c=>data.anomaly.scores[c.id]).map(c=>({...data.anomaly.scores[c.id],id:c.id,title:c.title,stamp:c.observed})).sort((a,b)=>Date.parse(a.stamp)-Date.parse(b.stamp));
+  const models=data.anomaly.model?.endpoints;
+  const model=demo?demo.model:models?models[endpoint]:data.anomaly.model;
+  const results=demo?demo.rows:data.cases.filter(c=>c.endpoint===endpoint&&data.anomaly.scores[c.id]).map(c=>({...data.anomaly.scores[c.id],id:c.id,title:c.title,stamp:c.observed})).sort((a,b)=>Date.parse(a.stamp)-Date.parse(b.stamp));
   const unusual=results.filter(r=>r.flagged);
   const shown=flagged?unusual:results;
   const mode=demo?"Synthetic exercise":data.demo?"Demo queue":"Local cases";
@@ -33,6 +35,7 @@ const anomaly=(()=>{
   const status=stale?"Check watcher":!model?"Waiting for watcher":model.ready?"Ready":"Collecting history";
   let body='<article class="block"><div class="line"><div><span class="cap">'+mode+'</span><h2>Five nearest neighbors · '+status+'</h2></div><button class="primary" id="mlmode">'+(demo?"Back to case data":"Run synthetic exercise")+'</button></div>'+
     '<p>'+(demo?'Generated samples only. This exercise is independent of your case database.':'Advisory only. Findings do not modify case priority, notifications or playbook decisions.')+'</p></article>';
+  if(!demo&&models)body='<article class="block"><label>Endpoint <select id="mlhost">'+opts(Object.keys(models))+'</select></label></article>'+body;
   if(model){
    body+='<div class="cards">'+card("Reference cases",model.count,progress(model.count,model.needed)+model.needed+" required",1)+
     card("Active dates",model.days,progress(model.days,model.neededDays)+model.neededDays+" required",7)+
@@ -49,6 +52,10 @@ const anomaly=(()=>{
      [...shown].reverse().map(r=>'<tr><td>'+fmt(r.stamp)+'</td><td>'+(demo?esc(r.title):text("#"+r.id+" "+esc(r.title),'data-case="'+r.id+'"'))+'</td><td>'+badge(r)+'</td><td>'+r.distance+'</td><td>'+r.threshold+'</td><td>'+reason(r)+'</td></tr>').join("")+
      '</tbody></table></div>':'<p class="empty">'+(results.length?"No unusual results.":model?.ready?"Waiting for eligible events today.":"No scores yet. Try the synthetic exercise while history accumulates.")+'</p>')+'</article>';
   view.innerHTML=body;
+  if($("#mlhost")){
+    $("#mlhost").value=endpoint;
+    $("#mlhost").onchange=e=>{endpoint=e.target.value;selected=null;render()};
+  }
   $("#mlmode").onclick=async e=>{
     e.currentTarget.disabled=true;
     try{demo=demo?null:await api("/anomaly-demo");flagged=false;selected=null;if(page===9)render()}

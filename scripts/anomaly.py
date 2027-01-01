@@ -74,12 +74,22 @@ def score(vector, training):
 
 
 def refresh(db, now):
+    local = "001:MiniSOC-Win"
+    keys = {local} | {r[0] for r in db.execute("SELECT DISTINCT endpoint FROM cases")}
+    models = {key: refresh_endpoint(db, now, key) for key in sorted(keys)}
+    info = dict(models[local], endpoints=models)
+    with db:
+        db.execute("INSERT OR REPLACE INTO anomaly_status VALUES(1,?)", (json.dumps(info),))
+    return info
+
+
+def refresh_endpoint(db, now, endpoint):
     day = now.date()
     # Include a ten-minute lead-in for the earliest training samples.
     since = day - timedelta(days=31)
     events = []
     for row in db.execute("""SELECT observed,id,rule,level FROM cases
-                            WHERE date(observed)>=?""", (str(since),)):
+                            WHERE endpoint=? AND date(observed)>=?""", (endpoint, str(since))):
         stamp = datetime.fromisoformat(row[0]).astimezone(timezone.utc)
         if stamp <= now:
             events.append((stamp, *row[1:]))
@@ -95,7 +105,6 @@ def refresh(db, now):
                     db.execute("INSERT OR IGNORE INTO anomaly_scores VALUES(?,?,?)",
                                (ticket, str(day), json.dumps(result)))
         info["checked"] = now.isoformat(timespec="seconds")
-        db.execute("INSERT OR REPLACE INTO anomaly_status VALUES(1,?)", (json.dumps(info),))
     return info
 
 

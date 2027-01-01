@@ -16,7 +16,8 @@ paths[9]="M2 12h4l3-8 5 16 3-8h5";
 paths[10]="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6";
 paths[11]="M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6h-6zM9 6h6M6 9v9h9";
 paths[12]="M2 17h4l3-12 4 15 3-10 3 7h3M3 10h1M20 10h1";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies"];
+paths[13]="M2 4h20v13H2zM8 21h8M12 17v4";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -47,13 +48,13 @@ async function load(force=false){
   $("#live").textContent=data.demo?"Demo mode":ok?"Watcher running":"Check watcher";
   $("#live").className=ok?"ok":"";
   $("#footer").textContent="Updated "+fmt(data.stamp)+" UTC   ·   Refreshes every 30 seconds   ·   "+(data.demo?"Synthetic workspace":data.status);
-  if(force||(!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
+  if(force||(!(page===10&&editing)&&!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
  }catch(e){$("#live").textContent="Disconnected";$("#live").className="";error(e)}
  finally{busy=false}
 }
 function table(rows){
- return '<div class="table"><table><thead><tr><th>Case</th><th>Detection</th><th>Risk</th><th>Priority</th><th>Status</th><th>Observed · UTC</th></tr></thead><tbody>'+
- rows.map(c=>'<tr><td><button data-case="'+c.id+'">#'+c.id+'</button></td><td><button data-case="'+c.id+'">'+esc(c.title)+'</button>'+(c.origin?" · DE-01":"")+'</td><td>'+score(c.risk)+'</td><td>'+pill(c.priority)+'</td><td>'+title(c.state)+'</td><td class="muted">'+fmt(c.observed)+'</td></tr>').join("")+
+ return '<div class="table"><table><thead><tr><th>Case</th><th>Endpoint</th><th>Detection</th><th>Risk</th><th>Priority</th><th>Status</th><th>Observed · UTC</th></tr></thead><tbody>'+
+ rows.map(c=>'<tr><td><button data-case="'+c.id+'">#'+c.id+'</button></td><td>'+esc(c.endpoint)+'</td><td><button data-case="'+c.id+'">'+esc(c.title)+'</button>'+(c.origin?" · DE-01":"")+'</td><td>'+score(c.risk)+'</td><td>'+pill(c.priority)+'</td><td>'+title(c.state)+'</td><td class="muted">'+fmt(c.observed)+'</td></tr>').join("")+
  '</tbody></table></div>'+(rows.length?"":'<p class="empty">No cases in this selection.</p>');
 }
 function score(r){
@@ -69,14 +70,14 @@ function queue(compact=false){
   const rows=g.ids.map(id=>tickets.get(id));
   const first=rows[0],last=rows[rows.length-1];
   const stamp=fmt(first.observed)+(rows.length>1?' → '+fmt(last.observed):'')+' UTC';
-  const body='<div class="riskline"><div>'+score(g)+'<b>'+esc(g.title)+'</b></div><small>'+title(g.state)+' · '+rows.length+(rows.length===1?' case':' cases')+'</small></div>';
+  const body='<div class="riskline"><div>'+score(g)+'<b>'+esc(g.title)+'</b></div><small>'+esc(first.endpoint)+' · '+title(g.state)+' · '+rows.length+(rows.length===1?' case':' cases')+'</small></div>';
   if(rows.length===1)return '<button class="single" data-case="'+first.id+'">'+body+'<small>#'+first.id+' · '+stamp+'</small></button>';
   return '<details class="bundle" data-bundle="'+first.id+'"><summary>'+body+'<small>Loopback · 8443 · '+stamp+' · Expand timeline</small></summary><p>Low-priority dashboard connections within ten minutes. Group score uses the highest member score. Each case retains its own status.</p>'+table(rows)+'</details>';
  }).join("");
  let html='<article class="block">'+head+lead+(items||'<p class="empty">No active investigations</p>')+'</article>';
  if(!compact){
   const entries=Object.entries(feedback).sort((a,b)=>b[1]-a[1]);
-  html+='<div class="split"><article><h2>Activity baseline</h2><p>'+baselineDays+' of 7 previous UTC dates contain case records. Scoring waits for all seven.</p><p>Five or more events at three times the previous daily average add ten points. See individual cases for the comparison.</p></article><article><h2>False-positive feedback</h2><p>Closed cases by source · all dates. Review noisy rules before tuning.</p>'+entries.map(([id,n])=>pair(id==="0"?"TCP snapshot":"Rule "+esc(id),n)).join("")+'</article></div>';
+  html+='<div class="split"><article><h2>Activity baseline</h2><p>'+baselineDays+' of 7 previous UTC dates with records on the least-covered endpoint. Scoring waits for all seven.</p><p>Five or more events at three times the previous daily average add ten points. See individual cases for the comparison.</p></article><article><h2>False-positive feedback</h2><p>Closed cases by source · all dates. Review noisy rules before tuning.</p>'+entries.map(([id,n])=>pair(id==="0"?"TCP snapshot":"Rule "+esc(id),n)).join("")+'</article></div>';
   html+='<article><h2>Scoring guide</h2><p>Low 0–24 · Medium 25–49 · High 50–74 · Critical 75–100</p><p>Open a case to review the contributing factors. Scores prioritize investigation. They do not establish compromise or automatically change a case outcome.</p></article>';
  }
  return html;
@@ -106,12 +107,13 @@ function charts(){
 }
 function filter(){
  const rows=data.cases.filter(c=>(!state||state===c.state)&&(!severity||severity===c.priority)&&
- [c.title,c.technique,c.origin?"DE-01":"",c.rule,"#"+c.id,c.outcome].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
+ [c.endpoint,c.title,c.technique,c.origin?"DE-01":"",c.rule,"#"+c.id,c.outcome].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
  $("#results").innerHTML=table(rows);
 }
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
- $("nav").innerHTML=[0,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ $("nav").innerHTML=[0,10,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ if(page===10)renderFleet();
  if(page===9)anomaly.render();
  if(page===8)soar.render();
  if(page===7)hunt.render();
@@ -121,13 +123,13 @@ function render(){
  if(page===6)view.innerHTML=queue();
  view.querySelectorAll("details").forEach(el=>{el.open=expanded.includes(el.dataset.bundle)});
  if(page===1){
-  view.innerHTML='<article><div class="wrap"><input aria-label="Search cases" id="q" placeholder="Search case, rule or technique" value="'+esc(query)+'"><select aria-label="Status" id="s"><option value="">All statuses</option>'+opts(["open","investigating","contained","recovered","closed"])+'</select><select id="p" aria-label="Priority"><option value="">All priorities</option>'+opts(priority)+'</select>'+text("Reset","data-reset")+'</div><div id="results"></div></article>';
+  view.innerHTML='<article><div class="wrap"><input aria-label="Search cases" id="q" placeholder="Search endpoint, case or rule" value="'+esc(query)+'"><select aria-label="Status" id="s"><option value="">All statuses</option>'+opts(["open","investigating","contained","recovered","closed"])+'</select><select id="p" aria-label="Priority"><option value="">All priorities</option>'+opts(priority)+'</select>'+text("Reset","data-reset")+'</div><div id="results"></div></article>';
   $("#s").value=state;$("#p").value=severity;
   $("#q").oninput=e=>{query=e.target.value;filter()};
   $("#s").onchange=e=>{state=e.target.value;filter()};
   $("#p").onchange=e=>{severity=e.target.value;filter()};filter();
  }
- if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")&&!s.startsWith("ML ")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
+ if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")&&!s.includes("agents active")&&!s.startsWith("Inventory")&&!s.startsWith("ML ")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
  if(page===3)view.innerHTML='<div class="split">'+Object.entries(data.mapping).map(([rule,id])=>{
   const [name,tactics,scope]=data.catalog[id];
   return '<article><span class="cap">'+esc(scope)+'</span><h2>'+esc(name)+'</h2><p>'+esc(tactics)+'</p><div class="line"><a rel="noreferrer" target="_blank" href="https://attack.mitre.org/techniques/'+id.replace(".","/")+'/">'+id+' ↗</a>'+text(cases.filter(c=>c.technique===id).length+' cases · '+rule,'data-search="'+id+'"')+'</div></article>';
@@ -138,7 +140,7 @@ function render(){
 function detail(id){
  const c=data.cases.find(c=>c.id===Number(id));if(!c)return;
  $("#caseNo").textContent="Case #"+id;
- $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
+ $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Endpoint",esc(c.endpoint))+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
  (c.next.length?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
  const risk=c.risk;
  hunt.context(c);
@@ -181,4 +183,55 @@ document.addEventListener("click",async e=>{
  render();
 });
 $("#refresh").innerHTML=icon(6)+"Refresh";
+
+
+let selectedHost="",hostQuery="",hostStatus="",editing=false;
+function renderFleet(){
+ const {rows,checked,fresh}=data.fleet;
+ const byHost=new Map(rows.map(r=>[r.endpoint,[]]));
+ for(const c of data.cases)byHost.get(c.endpoint)?.push(c);
+ const devices=rows.map(r=>{
+  const cases=byHost.get(r.endpoint),active=cases.filter(c=>c.state!=="closed");
+  const urgent=active.filter(c=>["high","critical"].includes(c.priority)).length;
+  const last=cases.reduce((t,c)=>Math.max(t,Date.parse(c.observed)),0);
+  return {...r,cases,active,urgent,last};
+ });
+ const online=devices.filter(r=>r.status==="Active").length;
+ const attention=devices.filter(r=>r.urgent||r.status!=="Active").length;
+ const metric=(name,value,hint,i)=>'<article class="metric"><div class="line">'+name+icon(i)+'</div><strong>'+value+'</strong>'+hint+'</article>';
+ const current=devices.find(r=>r.endpoint===selectedHost);
+ view.innerHTML='<div class="cards">'+metric("Known devices",rows.length,"Including history",13)+
+  metric("Connected",fresh?online:"—","Active in Wazuh",6)+metric("Review",attention,"Status or urgent cases",1)+
+  metric("Active cases",devices.reduce((n,r)=>n+r.active.length,0),"Across all devices",3)+'</div>'+
+  '<article class="block"><div class="line"><h2>Device inventory</h2><small>'+(fresh?'Checked '+fmt(checked)+' UTC':'Inventory unavailable · status unknown')+'</small></div>'+
+  '<div class="wrap"><input id="findhost" aria-label="Find endpoint or group" placeholder="Find endpoint or group" value="'+esc(hostQuery)+'"><select id="hoststatus" aria-label="Connection status"><option value="">All statuses</option>'+opts([...new Set(rows.map(r=>r.status))])+'</select>'+text("Reset","id=clearhost")+'</div><div id="hostrows"></div></article><div id="device"></div>';
+ function list(){
+  const matches=devices.filter(r=>(!hostStatus||r.status===hostStatus)&&
+    [r.endpoint,r.team,r.importance].join(" ").toLowerCase().includes(hostQuery.trim().toLowerCase()));
+  $("#hostrows").innerHTML=matches.length?'<div class="table"><table><thead><tr><th>Endpoint</th><th>Connection</th><th>Group</th><th>Importance</th><th>Active</th><th>Urgent</th><th>Last case · UTC</th></tr></thead><tbody>'+
+   matches.map(r=>'<tr><td>'+text(esc(r.endpoint),'data-host="'+esc(r.endpoint)+'"')+'</td><td><span class="pill '+(r.status==="Active"?"low":"high")+'">'+esc(r.status)+'</span></td><td>'+esc(r.team||"Ungrouped")+'</td><td>'+esc(r.importance)+'</td><td>'+r.active.length+'</td><td>'+r.urgent+'</td><td>'+(r.last?fmt(r.last):"No cases")+'</td></tr>').join("")+'</tbody></table></div><p>Select an endpoint to review its cases and edit local settings.</p>':'<p class="empty">No matching endpoints.</p>';
+  view.querySelectorAll("[data-host]").forEach(b=>b.onclick=()=>{
+   selectedHost=b.dataset.host;editing=false;renderFleet();$("#device").scrollIntoView({block:"nearest"});
+  });
+ }
+ $("#findhost").oninput=e=>{hostQuery=e.target.value;list()};
+ $("#hoststatus").value=hostStatus;
+ $("#hoststatus").onchange=e=>{hostStatus=e.target.value;list()};
+ $("#clearhost").onclick=()=>{hostQuery=hostStatus=selectedHost="";editing=false;renderFleet()};
+ list();
+ if(!current)return;
+ $("#device").innerHTML='<article><div class="line"><h2>'+esc(current.endpoint)+'</h2>'+text("Close","id=closehost")+'</div>'+
+  '<p>Local labels only. Changes do not affect Wazuh, case priority or automation.</p>'+
+  '<div class="wrap"><label>Group <input maxlength="40" id="team" value="'+esc(current.team)+'" placeholder="Lab"></label><label>Importance <select id="importance">'+opts(["Standard","Important","Critical"])+'</select></label><button class="primary" id="savehost">Save settings</button><span role="status" id="saved"></span></div>'+
+  '<h3>Case history · '+current.cases.length+'</h3>'+table(current.cases)+'</article>';
+ $("#importance").value=current.importance;
+ $("#team").oninput=$("#importance").onchange=()=>{editing=true;$("#saved").textContent="Unsaved"};
+ $("#closehost").onclick=()=>{selectedHost="";editing=false;renderFleet()};
+ $("#savehost").onclick=async()=>{
+  try{
+   await api("/endpoint",{endpoint:selectedHost,team:$("#team").value,importance:$("#importance").value});
+   editing=false;await load(true);if($("#saved"))$("#saved").textContent="Saved";
+  }catch(e){error(e)}
+ };
+}
 load(true);setInterval(()=>load(),30000);

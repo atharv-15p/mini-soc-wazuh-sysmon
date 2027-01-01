@@ -48,8 +48,8 @@ def context(db, ir):
     for line in ir.live():
         try:
             alert = json.loads(line)
-            key = (str(alert["id"]), int(str(alert["rule"]["id"])))
-            if key not in known or alert["agent"]["name"] != "MiniSOC-Win":
+            key = (ir.fleet.event_key(alert["agent"], str(alert["id"])), int(str(alert["rule"]["id"])))
+            if key not in known:
                 continue
             data = alert["data"]
             win = data.get("win", {})

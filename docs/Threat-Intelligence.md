@@ -45,7 +45,7 @@ Use your own trusted indicators and retire outdated entries. Remove the example 
 
 | Source | Inputs | Case handling |
 |---|---|---|
-| MiniSOC-Win Wazuh alerts | Selected Windows DNS, destination IP and SHA-256 fields, Suricata source and destination IPs, DNS name and HTTP hostname where present | Enrich newly imported events only. No historical rescans. |
+| Wazuh alerts from monitored endpoints | Selected Windows DNS, destination IP and SHA-256 fields, Suricata source and destination IPs, DNS name and HTTP hostname where present | Enrich newly imported events only. No historical rescans. |
 | Windows TCP snapshot | Established public remote IPs at each watcher pass, normally about 30 seconds apart | Save matched IPs only. One local case per matching IP per UTC day. No synthetic Wazuh rule or level. |
 
 The current Sysmon profile is limited to lab network activity. TCP snapshots extend IP visibility to other applications but can miss brief sessions. They do not inspect packets, identify processes or cover UDP. The collector checks both directions. Public IPs can be shared, reassigned or associated with a hosting provider. Verify timing, asset ownership and independent evidence before responding. Protect the local database and HTML because matched indicators may be sensitive.

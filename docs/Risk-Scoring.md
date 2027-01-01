@@ -8,7 +8,7 @@ Open the [unified dashboard](Dashboard.md) and choose **Risk queue**. The overvi
 
 Select **Expand timeline** to see the original alert times, priorities, case IDs and scores in chronological order. Select a case for its history and scoring factors. Use **Incidents** for the full ungrouped list, including closed cases. Status updates always apply to one original ticket.
 
-The only grouped signal is rule 110108 on the single monitored MiniSOC-Win endpoint, a connection to the lab dashboard at 127.0.0.1 port 8443. It must have low priority, a score under 25, no indicator matches and the same open or investigating status as its peers. Each group spans at most ten minutes from the first eligible alert. Intervening activity cannot extend that window. A group means similar observations, not proof of a common process. The group can change when its members change state.
+The only grouped signal is rule 110108 within a single [endpoint](Endpoints.md), a connection to the lab dashboard at 127.0.0.1 port 8443. It must have low priority, a score under 25, no indicator matches and the same open or investigating status as its peers. Each group spans at most ten minutes from the first eligible alert. Intervening activity cannot extend that window. A group means similar observations, not proof of a common process. The group can change when its members change state.
 
 All other alerts stay separate, including elevated risks, TCP reputation matches, unrelated DNS activity and account changes. [DE-01](Detection-Engineering.md) still links account creation to an Administrators membership event using the same agent and SID.
 

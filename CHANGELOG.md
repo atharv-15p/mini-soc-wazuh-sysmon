@@ -1,5 +1,12 @@
 # Release notes
 
+## v2.5.0 · Multi-endpoint monitoring and management
+
+- Track Wazuh agent connections, including devices with no matching alerts. Show unknown status when inventory is unavailable or stale.
+- Filter devices, assign local groups and importance, and inspect case history from the Endpoints view.
+- Separate alert identities, risk groups, playbook lookbacks and anomaly training by endpoint. Preserve existing MiniSOC-Win cases.
+- Keep existing localhost bindings and enrollment settings. See docs/Endpoints.md for deployment limits and verification.
+
 ## v2.4.0 · Machine learning–based anomaly detection
 
 - Add a local five-nearest-neighbor detector with prior-day training, self-excluding calibration and a 30-day reference window.

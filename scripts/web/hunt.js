@@ -21,7 +21,7 @@ const hunt=(()=>{
   if(f.technique&&f.technique!==c.technique)return false;
   if(f.priority&&f.priority!==c.priority||f.state&&f.state!==c.state)return false;
   if(f.ioc?.trim()&&!indicators(c).some(v=>norm(v)===norm(f.ioc)))return false;
-  const text=["#"+c.id,c.event,c.title,c.rule,c.state,c.outcome,c.priority,c.technique,c.origin?"DE-01":"",
+  const text=["#"+c.id,c.endpoint,c.event,c.title,c.rule,c.state,c.outcome,c.priority,c.technique,c.origin?"DE-01":"",
     ...(data.catalog[c.technique]||[]),...c.hits.flat(),...Object.values(facts[c.id]||{})].join(" ").toLowerCase();
   return (f.q||"").toLowerCase().trim().split(/\s+/).every(t=>text.includes(t));
  }

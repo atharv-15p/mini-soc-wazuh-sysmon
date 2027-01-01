@@ -19,7 +19,7 @@ if __package__:
     from . import soar
     from . import analytics
     from . import anomaly
-    from . import dashboard
+    from . import dashboard, fleet
 else:
     import intelligence as ti
     import techniques
@@ -27,7 +27,7 @@ else:
     import soar
     import analytics
     import anomaly
-    import dashboard
+    import dashboard, fleet
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -76,6 +76,7 @@ def database(folder):
       CREATE TABLE IF NOT EXISTS anomaly_status (
         id INTEGER PRIMARY KEY, info TEXT NOT NULL);
     """)
+    fleet.initialize(db)
     return db
 
 
@@ -127,8 +128,7 @@ def ingest(db, lines, automate=False, intel=None):
         for line in lines:
             try:
                 alert = json.loads(line)
-                if alert["agent"]["name"] != "MiniSOC-Win":
-                    continue
+                endpoint = fleet.identify(alert["agent"])
                 event = str(alert["id"])
                 rule = int(str(alert["rule"]["id"]))
                 level = int(str(alert["rule"]["level"]))
@@ -141,16 +141,17 @@ def ingest(db, lines, automate=False, intel=None):
                     continue
             except (KeyError, AttributeError, TypeError, ValueError):
                 continue
+            event = fleet.event_key(alert["agent"], event)
             item = techniques.identity_event(alert, rule, stamp, event)
             if item:
-                identity.append(item)
+                identity.append((endpoint, *item[1:]))
             priority = RANK[sum(level >= n for n in (6, 10, 12))]
             hits = ti.wazuh_hits(alert, intel) if intel else []
             if priority != "critical" and any(source != "Lab exercise" for source, _ in hits):
                 priority = "high"
-            cur = db.execute("""INSERT INTO cases(event,observed,rule,level,priority)
-                VALUES(?,?,?,?,?) ON CONFLICT(event) DO NOTHING""",
-                (event, stamp.isoformat(), rule, level, priority))
+            cur = db.execute("""INSERT INTO cases(event,observed,rule,level,priority,endpoint)
+                VALUES(?,?,?,?,?,?) ON CONFLICT(event) DO NOTHING""",
+                (event, stamp.isoformat(), rule, level, priority, endpoint))
             if cur.rowcount:
                 ticket = cur.lastrowid
                 record_hits(db, ticket, hits)
@@ -311,6 +312,8 @@ def watch(db, folder, demo, args):
             warning = ti.maintain(folder) if not demo else ""
             intel = ti.snapshot(folder)
             summary = intel[2] + warning
+            if not demo:
+                summary += " | " + fleet.refresh(db)
             try:
                 new = ingest(db, sample() if demo else live(), args.auto, intel)
             except (OSError, subprocess.SubprocessError):
@@ -417,7 +420,7 @@ article strong{color:#f1f6ff}a{color:#8bbcf5}h2{margin-bottom:0}
     for r in rows:
         t = r["id"]
         title = TITLES.get(r["rule"], "TCP peer match")
-        reference = (f"MiniSOC-Win · Rule {r['rule']} · Level {r['level']}" if r["rule"]
+        reference = (f"{escape(r['endpoint'])} · Rule {r['rule']} · Level {r['level']}" if r["rule"]
                      else "Windows TCP snapshot")
         hits = db.execute("SELECT source,indicator FROM matches WHERE ticket=?", (t,)).fetchall()
         badge = " · IOC" if hits else ""
@@ -520,11 +523,13 @@ def main():
             transition(db, args.ticket, args.state, args.note, args.outcome)
         new = []
         if args.action == "sync":
+            if not args.demo:
+                fleet.refresh(db)
             new = ingest(db, sample() if args.demo else live(), args.auto, ti.snapshot(folder))
             print(f"{len(new)} new case(s)", flush=True)
         if args.action == "list":
             for r in db.execute("SELECT * FROM cases ORDER BY id DESC"):
-                print(r["id"], r["priority"], r["state"], r["rule"] or "local",
+                print(r["id"], r["endpoint"], r["priority"], r["state"], r["rule"] or "local",
                       TITLES.get(r["rule"], "TCP peer match"))
         print(render(db, folder, args.demo), flush=True)
         if new and args.notify:
