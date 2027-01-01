@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Unified SOC management dashboard · v2.0.0
+## Intelligent alert correlation and risk scoring · v2.1.0
+
+Review active investigations in score order. Expand repeated low-risk dashboard connections into a timeline, inspect the points behind each score and track false positives by rule. [Read the scoring model and upgrade guide](docs/Risk-Scoring.md).
+
+![Risk queue showing synthetic incidents and grouped alerts](assets/screenshots/risk-queue.png)
+
+## Unified SOC management dashboard
 
 Investigate a Wazuh alert, review related indicators, update the case and download an operations report from one local web app. The dashboard runs inside the existing watcher. [Open the dashboard guide](docs/Dashboard.md) or [try the offline demo](docs/Dashboard.md#try-it-without-docker).
 

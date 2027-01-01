@@ -1,5 +1,13 @@
 # Release notes
 
+## v2.1.0 · Intelligent alert correlation and risk scoring
+
+- Rank active investigations with explainable scores from 0 to 100. Preserve original cases, priorities and history.
+- Group low-risk dashboard connections into ten-minute timelines. Suppress repeat low notifications within each eligible group.
+- Show burst and seven-day volume comparisons, intelligence matches, DE-01 links and analyst false-positive counts.
+
+The live queue grouped 15 low-priority loopback cases into one expandable investigation. All underlying records were preserved. See docs/Risk-Scoring.md for limits, weights and upgrade steps.
+
 ## v2.0.0 · Unified SOC management dashboard
 
 - Open six views in one local app for operations, incidents, threat intelligence, ATT&CK, analytics and PDF reports.

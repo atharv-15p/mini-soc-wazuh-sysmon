@@ -1,5 +1,7 @@
 # Setup and validation
 
+For v2.1, see the [risk queue upgrade and validation steps](Risk-Scoring.md#upgrade-and-validate).
+
 For the [unified SOC dashboard](Dashboard.md), use the offline demo or enable the local server after setting up the watcher.
 
 For v1.9 reporting, [install the PDF dependency and configure analytics](Analytics.md#setup) before starting the watcher.

@@ -41,7 +41,8 @@ def snapshot(db, folder, ir, demo):
                              outcomes=stats["outcomes"], start=str(stats["start"]), end=str(now.date()))
     reports = sorted((p.name for p in folder.glob("report-*.pdf") if
                       re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
-    return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo,
+    ranking = ir.risk.evaluate(data.values())
+    return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
                 mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
                 status=ir.health(folder), stamp=ir.now())
 

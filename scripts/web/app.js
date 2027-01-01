@@ -12,7 +12,8 @@ const paths=[
 "M12 2a10 10 0 1 0 .1 0M12 6v6l4 2",
 "M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"];
 const icon=i=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>';
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports"];
+paths[9]="M2 12h4l3-8 5 16 3-8h5";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -48,9 +49,34 @@ async function load(force=false){
  finally{busy=false}
 }
 function table(rows){
- return '<div class="table"><table><thead><tr><th>Case</th><th>Detection</th><th>Priority</th><th>Status</th><th>Observed · UTC</th></tr></thead><tbody>'+
- rows.map(c=>'<tr><td><button data-case="'+c.id+'">#'+c.id+'</button></td><td><button data-case="'+c.id+'">'+esc(c.title)+'</button>'+(c.origin?" · DE-01":"")+'</td><td>'+pill(c.priority)+'</td><td>'+title(c.state)+'</td><td class="muted">'+fmt(c.observed)+'</td></tr>').join("")+
+ return '<div class="table"><table><thead><tr><th>Case</th><th>Detection</th><th>Risk</th><th>Priority</th><th>Status</th><th>Observed · UTC</th></tr></thead><tbody>'+
+ rows.map(c=>'<tr><td><button data-case="'+c.id+'">#'+c.id+'</button></td><td><button data-case="'+c.id+'">'+esc(c.title)+'</button>'+(c.origin?" · DE-01":"")+'</td><td>'+score(c.risk)+'</td><td>'+pill(c.priority)+'</td><td>'+title(c.state)+'</td><td class="muted">'+fmt(c.observed)+'</td></tr>').join("")+
  '</tbody></table></div>'+(rows.length?"":'<p class="empty">No cases in this selection.</p>');
+}
+function score(r){
+ return '<span class="pill '+r.band+'">'+r.score+' · '+title(r.band)+'</span>';
+}
+function queue(compact=false){
+ const {groups,active,feedback,baselineDays}=data.ranking;
+ const counts=active-groups.length;
+ const tickets=new Map(data.cases.map(c=>[c.id,c]));
+ const head='<div class="line"><h2>'+(compact?"Risk queue":"Active investigations")+'</h2>'+text(compact?"View queue →":"View original cases →",'data-page="'+(compact?6:1)+'"')+'</div>';
+ const lead='<p>'+active+' active '+(active===1?'case':'cases')+' · '+groups.length+' '+(groups.length===1?'investigation':'investigations')+' · '+counts+' fewer '+(counts===1?'row':'rows')+' after grouping</p>';
+ const items=groups.slice(0,compact?4:groups.length).map(g=>{
+  const rows=g.ids.map(id=>tickets.get(id));
+  const first=rows[0],last=rows[rows.length-1];
+  const stamp=fmt(first.observed)+(rows.length>1?' → '+fmt(last.observed):'')+' UTC';
+  const body='<div class="riskline"><div>'+score(g)+'<b>'+esc(g.title)+'</b></div><small>'+title(g.state)+' · '+rows.length+(rows.length===1?' case':' cases')+'</small></div>';
+  if(rows.length===1)return '<button class="single" data-case="'+first.id+'">'+body+'<small>#'+first.id+' · '+stamp+'</small></button>';
+  return '<details class="bundle" data-bundle="'+first.id+'"><summary>'+body+'<small>Loopback · 8443 · '+stamp+' · Expand timeline</small></summary><p>Low-priority dashboard connections within ten minutes. Group score uses the highest member score. Each case retains its own status.</p>'+table(rows)+'</details>';
+ }).join("");
+ let html='<article class="block">'+head+lead+(items||'<p class="empty">No active investigations</p>')+'</article>';
+ if(!compact){
+  const entries=Object.entries(feedback).sort((a,b)=>b[1]-a[1]);
+  html+='<div class="split"><article><h2>Activity baseline</h2><p>'+baselineDays+' of 7 previous UTC dates contain case records. Scoring waits for all seven.</p><p>Five or more events at three times the previous daily average add ten points. See individual cases for the comparison.</p></article><article><h2>False-positive feedback</h2><p>Closed cases by source · all dates. Review noisy rules before tuning.</p>'+entries.map(([id,n])=>pair(id==="0"?"TCP snapshot":"Rule "+esc(id),n)).join("")+'</article></div>';
+  html+='<article><h2>Scoring guide</h2><p>Low 0–24 · Medium 25–49 · High 50–74 · Critical 75–100</p><p>Open a case to review the contributing factors. Scores prioritize investigation. They do not establish compromise or automatically change a case outcome.</p></article>';
+ }
+ return html;
 }
 function trend(w){
  const series=weekly?w.weekly:w.daily,max=Math.max(4,Math.ceil(Math.max(...series.map(x=>x[1]))/4)*4);
@@ -81,10 +107,13 @@ function filter(){
  $("#results").innerHTML=table(rows);
 }
 function render(){
- $("nav").innerHTML=pages.map((p,i)=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i)+esc(p)+'</button>').join("");
+ const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
+ $("nav").innerHTML=[0,6,1,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i===6?9:i)+esc(pages[i])+'</button>').join("");
  $("h1").textContent=page?pages[page]:"Operations overview";
  const cases=data.cases,w=data.windows[days];
- if(page===0)view.innerHTML=charts()+'<article><div class="line"><h2>Recent incidents</h2>'+text("All incidents →",'data-page="1"')+'</div>'+table(cases.slice(0,6))+'</article>';
+ if(page===0)view.innerHTML=charts()+queue(true);
+ if(page===6)view.innerHTML=queue();
+ view.querySelectorAll("details").forEach(el=>{el.open=expanded.includes(el.dataset.bundle)});
  if(page===1){
   view.innerHTML='<article><div class="wrap"><input aria-label="Search cases" id="q" placeholder="Search case, rule or technique" value="'+esc(query)+'"><select aria-label="Status" id="s"><option value="">All statuses</option>'+opts(["open","investigating","contained","recovered","closed"])+'</select><select id="p" aria-label="Priority"><option value="">All priorities</option>'+opts(priority)+'</select>'+text("Reset","data-reset")+'</div><div id="results"></div></article>';
   $("#s").value=state;$("#p").value=severity;
@@ -105,6 +134,10 @@ function detail(id){
  $("#caseNo").textContent="Case #"+id;
  $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
  (c.next.length?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
+ const risk=c.risk;
+ const factors=risk.factors.map(([label,n])=>pair(esc(label),"+"+n)).join("");
+ const note=c.rule?'<p>'+risk.recent+' events in the trailing ten minutes · '+risk.volume+' that UTC day</p><p>Prior seven-day mean: '+(risk.baseline===null?'Insufficient history':risk.baseline+' per day')+'</p>':'';
+ $("#detail h3").insertAdjacentHTML("beforebegin",'<div class="explain"><div class="line"><b>Risk factors</b>'+score(risk)+'</div>'+factors+note+'<small>Maximum score 100 · original priority preserved</small></div>');
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
  if(!c.next.length)return;

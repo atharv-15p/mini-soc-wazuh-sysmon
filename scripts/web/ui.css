@@ -50,6 +50,11 @@ dialog::backdrop{background:#010918a8}dialog h2{font-size:23px;margin:20px 0 6px
 dialog li{padding:0 0 16px 6px;white-space:pre-wrap}dialog ol{padding-left:20px}
 dialog textarea,dialog select{display:block;width:100%;margin:7px 0 15px}
 #error,.error{color:#ffb0a1;margin-bottom:15px}
+.single,.bundle{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:14px 0}
+.bundle summary{cursor:pointer;list-style:none}.bundle summary:hover b,.bundle[open] summary b{color:var(--mint)}
+.bundle summary:before{content:"＋";float:left;margin:2px 12px 0 0;color:var(--mint)}.bundle[open] summary:before{content:"−"}
+.riskline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.riskline b{margin-left:12px}.explain{background:var(--bg);padding:15px;margin:18px 0;border-radius:10px}.explain p{font-size:13px;margin:8px 0}
 @media(max-width:1080px){aside{width:176px;padding:24px 10px}main{margin-left:176px}.keys{gap:7px}.grid{grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr)}article{padding:14px}.cards,.grid,.split{gap:10px}.metric strong{font-size:27px}}
 @media(max-width:900px){aside{position:static;width:100%;padding:14px}.brand{margin:0 6px 10px}.system,aside .cap{display:none}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap;padding:10px}main{margin:0;padding:20px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:690px){.grid,.split{grid-template-columns:1fr}main{padding:15px}.line{flex-wrap:wrap}.tools{width:100%;justify-content:space-between}input,select{max-width:100%}.chart text{font-size:17px}.metric strong{font-size:24px}.metric .ico{display:none}.wrap{min-width:0}.bar{gap:12px}.keys{gap:10px 22px}}

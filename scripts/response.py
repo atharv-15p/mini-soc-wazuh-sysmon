@@ -15,11 +15,13 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 if __package__:
     from . import intelligence as ti
     from . import techniques
+    from . import risk
     from . import analytics
     from . import dashboard
 else:
     import intelligence as ti
     import techniques
+    import risk
     import analytics
     import dashboard
 
@@ -314,7 +316,7 @@ def watch(db, folder, demo, args):
                 print("Dashboard busy. Retrying next cycle.", file=sys.stderr)
             print(health(folder), flush=True)
             if args.notify:
-                notify(new, args.notify)
+                notify(risk.notifications(db, new), args.notify)
                 notify(overdue, args.notify, "overdue")
             for _ in range(60 if failures else 30):
                 if stop.exists():
@@ -496,7 +498,7 @@ def main():
                       TITLES.get(r["rule"], "TCP peer match"))
         print(render(db, folder, args.demo), flush=True)
         if new and args.notify:
-            notify(new, args.notify)
+            notify(risk.notifications(db, new), args.notify)
     finally:
         db.close()
 
