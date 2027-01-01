@@ -14,6 +14,8 @@ The dashboard runs inside the [monitoring watcher](Continuous-Monitoring.md). It
 
 See the [Case desk](Case-Management.md) for analyst assignments, comments, deadlines and escalation review.
 
+Use [Posture](Posture.md) for reported CVEs, package counts and remediation history.
+
 ## Open an enabled dashboard
 
 From the repository root, use PowerShell on the Windows laptop.

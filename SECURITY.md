@@ -8,6 +8,8 @@ The optional [local dashboard](docs/Dashboard.md#local-security-and-shutdown) cr
 
 Use a clean Windows lab endpoint that you control. Review the scripts before granting administrator privileges. The endpoint installer adds two persistent services and restricts log collection for this exercise. The stack uses upstream example credentials and publishes ports only on loopback. Other users and processes on the same machine may still reach them. Do not expose these services to a network.
 
+The [Posture dashboard](docs/Posture.md) displays software versions, endpoint names and review notes to all dashboard roles. Restrict the evidence database, backups and screenshots. The manager uses its existing indexer identity for fixed read requests. Keep the Docker host and manager configuration private.
+
 ## Before sharing files
 
 The optional [threat intelligence watcher](docs/Threat-Intelligence.md) compares public remote IPs across established Windows TCP connections, including applications outside the lab. It retains matching addresses in the local database and dashboard. Daily feed downloads contact raw.githubusercontent.com over HTTPS without sending observed indicators. Keep the entire evidence folder private, including watchlists and feed data.

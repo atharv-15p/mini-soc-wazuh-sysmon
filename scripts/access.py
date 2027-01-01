@@ -9,7 +9,7 @@ import threading
 import time
 
 ROLES = ("viewer", "analyst", "admin")
-REQUIRED = {"/case": "analyst", "/transition": "analyst", "/hunt": "analyst", "/context": "analyst",
+REQUIRED = {"/remediation": "analyst", "/case": "analyst", "/transition": "analyst", "/hunt": "analyst", "/context": "analyst",
             "/report": "analyst", "/soar": "analyst", "/endpoint": "admin",
             "/users": "admin", "/password": "viewer", "/logout": "viewer"}
 TTL = 8 * 3600

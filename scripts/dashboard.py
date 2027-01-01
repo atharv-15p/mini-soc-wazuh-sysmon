@@ -15,7 +15,8 @@ else:
     import hunt, access
 
 WEB = Path(__file__).with_name("web")
-FILES = {"/cases.js": ("cases.js", "text/javascript"),
+FILES = {"/posture.js": ("posture.js", "text/javascript"),
+         "/cases.js": ("cases.js", "text/javascript"),
          "/account.js": ("account.js", "text/javascript"), "/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
          "/anomaly.js": ("anomaly.js", "text/javascript"),
          "/soar.js": ("soar.js", "text/javascript"),
@@ -40,6 +41,7 @@ def snapshot(db, folder, ir, demo):
         rows = ir.analytics.records(db)
         automation = ir.soar.snapshot(db)
         inventory = ir.fleet.snapshot(db)
+        posture = ir.posture.snapshot(db)
         detection = ir.anomaly.snapshot(db)
     finally:
         db.rollback()
@@ -54,7 +56,7 @@ def snapshot(db, folder, ir, demo):
                       re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
     ranking = ir.risk.evaluate(data.values())
     return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
-                fleet=inventory, hunts=hunt.saved(db), soar=automation, anomaly=detection,
+                fleet=inventory, posture=posture, hunts=hunt.saved(db), soar=automation, anomaly=detection,
                 mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
                 status=ir.health(folder), stamp=ir.now())
 
@@ -163,6 +165,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def operation(self, ir, folder, srv, request):
         with closing(ir.database(folder)) as db:
+            if self.path == "/remediation":
+                try:
+                    return self.send(200, ir.posture.change(db, self.actor, request, ir.now()))
+                except ValueError as exc:
+                    return self.send(409, str(exc))
             if self.path == "/case":
                 try:
                     return self.send(200, ir.collaboration.change(db, self.actor, srv.access.people(),

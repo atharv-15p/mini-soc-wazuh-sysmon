@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Advanced case management and analyst collaboration · v2.7.0
+## Vulnerability management and security posture assessment · v2.8.0
+
+Open **Posture** to review Wazuh-reported CVEs, compare package inventory coverage across endpoints and document remediation decisions. [Read the workflow and coverage limits](docs/Posture.md).
+
+![Posture dashboard with three fictional training records](assets/screenshots/posture.png)
+
+## Advanced case management and analyst collaboration
 
 Open **Case desk** to find unassigned incidents, check response deadlines and review analyst workloads. Claim a case, leave a handoff comment and request a second review. [Explore the workflow and response targets](docs/Case-Management.md).
 

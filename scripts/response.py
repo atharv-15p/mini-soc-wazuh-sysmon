@@ -19,7 +19,7 @@ if __package__:
     from . import soar
     from . import analytics
     from . import anomaly
-    from . import dashboard, fleet, collaboration
+    from . import dashboard, fleet, collaboration, posture
 else:
     import intelligence as ti
     import techniques
@@ -27,7 +27,7 @@ else:
     import soar
     import analytics
     import anomaly
-    import dashboard, fleet, collaboration
+    import dashboard, fleet, collaboration, posture
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -78,6 +78,7 @@ def database(folder):
     """)
     fleet.initialize(db)
     collaboration.initialize(db)
+    posture.initialize(db)
     return db
 
 
@@ -294,13 +295,15 @@ def watch(db, folder, demo, args):
     summary = ""
     report_status = ""
     model_status = ""
+    posture_status = ""
+    next_posture = 0
     server = None
     ui_status = ""
 
     def heartbeat(state):
         atomic_write(folder / "health.json", json.dumps(dict(
             state=state, checked=now(), success=last, failures=failures,
-            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status + model_status)))
+            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status + model_status + posture_status)))
 
     try:
         while not stop.exists():
@@ -337,6 +340,13 @@ def watch(db, folder, demo, args):
             else:
                 summary += " | TCP off"
             overdue = escalate(db) if args.auto else []
+            if time.monotonic() >= next_posture:
+                try:
+                    result = posture.demo(db, now()) if demo else posture.refresh(db, now())
+                except sqlite3.Error:
+                    result = "Posture unavailable"
+                posture_status = " | " + result
+                next_posture = time.monotonic() + (60 if "unavailable" in result else 900)
             try:
                 model = anomaly.refresh(db, datetime.now(timezone.utc))
                 model_status = " | ML ready" if model["ready"] else " | ML collecting history"

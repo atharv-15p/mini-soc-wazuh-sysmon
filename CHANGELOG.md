@@ -1,5 +1,12 @@
 # Release notes
 
+## v2.8.0 · Vulnerability management and security posture assessment
+
+- Add the Posture dashboard with endpoint inventory coverage, severity distribution, reported CVSS scores and a searchable remediation queue.
+- Import existing Wazuh records every 15 minutes. Keep the last complete report when the index is unavailable or incomplete.
+- Track analyst notes and stages separately from imported findings. Preserve history for absent findings and reopen records that return.
+- Include synthetic demo data, access checks and setup instructions in docs/Posture.md. No software changes or additional scanning are performed.
+
 ## v2.7.0 · Advanced case management and analyst collaboration
 
 - Add the Case desk with analyst workloads, ownership filters, escalation status and first-response deadlines.

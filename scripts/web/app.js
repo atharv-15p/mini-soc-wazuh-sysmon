@@ -18,7 +18,8 @@ paths[11]="M3 3h6v6H3zM15 15h6v6h-6zM15 3h6v6h-6zM9 6h6M6 9v9h9";
 paths[12]="M2 17h4l3-12 4 15 3-10 3 7h3M3 10h1M20 10h1";
 paths[13]="M2 4h20v13H2zM8 21h8M12 17v4";
 paths[15]="M3 6h18v15H3zM8 6V3h8v3M3 12h18M10 11v3h4v-3";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account","Case desk"];
+paths[16]="M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account","Case desk","Posture"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -49,7 +50,7 @@ async function load(force=false){
   $("#live").textContent=data.demo?"Demo mode":ok?"Watcher running":"Check watcher";
   $("#live").className=ok?"ok":"";
   $("#footer").textContent="Updated "+fmt(data.stamp)+" UTC   ·   Refreshes every 30 seconds   ·   "+(data.demo?"Synthetic workspace":data.status);
-  if(force||(page!==11&&!(page===10&&editing)&&!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
+  if(force||(page!==11&&!(page===13&&posture.dirty())&&!(page===10&&editing)&&!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
  }catch(e){$("#live").textContent="Disconnected";$("#live").className="";error(e)}
  finally{busy=false}
 }
@@ -113,7 +114,8 @@ function filter(){
 }
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
- $("nav").innerHTML=[0,12,10,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ $("nav").innerHTML=[0,12,10,13,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ if(page===13)posture.render();
  if(page===12)desk.render();
  if(page===11)account.render();
  if(page===10)renderFleet();
@@ -132,7 +134,7 @@ function render(){
   $("#s").onchange=e=>{state=e.target.value;filter()};
   $("#p").onchange=e=>{severity=e.target.value;filter()};filter();
  }
- if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")&&!s.includes("agents active")&&!s.startsWith("Inventory")&&!s.startsWith("ML ")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
+ if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")&&!s.includes("agents active")&&!s.startsWith("Inventory")&&!s.startsWith("Posture")&&!s.startsWith("ML ")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
  if(page===3)view.innerHTML='<div class="split">'+Object.entries(data.mapping).map(([rule,id])=>{
   const [name,tactics,scope]=data.catalog[id];
   return '<article><span class="cap">'+esc(scope)+'</span><h2>'+esc(name)+'</h2><p>'+esc(tactics)+'</p><div class="line"><a rel="noreferrer" target="_blank" href="https://attack.mitre.org/techniques/'+id.replace(".","/")+'/">'+id+' ↗</a>'+text(cases.filter(c=>c.technique===id).length+' cases · '+rule,'data-search="'+id+'"')+'</div></article>';

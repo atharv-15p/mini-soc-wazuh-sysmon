@@ -105,3 +105,10 @@ header,.tools{flex-wrap:wrap}
 .workrow .mltrack{margin:0}
 #detail .wrap{margin:10px 0}
 #detail [role=alert]{color:#ff818c}
+
+.coverage{display:block;text-align:left;width:100%;margin:12px 0;overflow-wrap:anywhere}
+#finding textarea{width:100%;display:block;margin:8px 0 12px}
+#finding label{display:block;margin:12px 0}
+#finding [role=alert]{color:#ff818c}
+#finding article{overflow-wrap:anywhere}
+#phost{max-width:100%}

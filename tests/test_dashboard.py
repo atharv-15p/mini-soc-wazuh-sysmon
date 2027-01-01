@@ -150,7 +150,7 @@ class DashboardTests(unittest.TestCase):
         self.create_session("viewer")
         self.assertEqual(self.request("/api")[0], 200)
         self.assertEqual(self.request("/users")[0], 403)
-        for route in ("case", "users", "report", "transition", "endpoint", "context", "hunt", "soar"):
+        for route in ("remediation", "case", "users", "report", "transition", "endpoint", "context", "hunt", "soar"):
             self.assertEqual(self.request("/"+route, {})[0], 403, route)
         self.assertEqual(self.request("/logout", {})[0], 200)
         self.assertEqual(self.request("/api")[0], 401)
@@ -245,3 +245,18 @@ class DashboardTests(unittest.TestCase):
                              state=state, outcome="expected" if state=="closed" else None, note="lab"))[0], 200)
         self.assertEqual(self.request("/case", dict(id=3, revision=current()["revision"],
                                                     action="comment", note="late edit"))[0], 409)
+
+    def test_remediation_authorship_and_stale_writes(self):
+        db = ir.database(self.folder)
+        ir.posture.demo(db, ir.now())
+        db.close()
+        self.create_session("analyst")
+        row = json.loads(self.request("/api")[1])["posture"]["rows"][0]
+        change = dict(id=row["id"], revision=row["revision"], actor="owner",
+                      stage="Planned", note="Check approved update")
+        self.assertEqual(self.request("/remediation", change)[0], 200)
+        self.assertEqual(self.request("/remediation", change)[0], 409)
+        row = json.loads(self.request("/api")[1])["posture"]["rows"][0]
+        self.assertEqual(row["history"][0][1], "second")
+        self.assertEqual(row["stage"], "Planned")
+        self.assertEqual(row["present"], 1)
