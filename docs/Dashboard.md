@@ -1,5 +1,7 @@
 # Unified SOC management dashboard
 
+Open [Threat hunting](Threat-Hunting.md) for field filters, saved queries, an interactive activity timeline and CSV or JSON exports.
+
 Use the [Risk queue](Risk-Scoring.md) to review active investigations in descending risk order. Expand low-risk connection groups to inspect each original case.
 
 The dashboard runs inside the [monitoring watcher](Continuous-Monitoring.md). It reads the same SQLite queue used by the command line. One local workspace brings together monitoring, investigations, indicator matches, ATT&CK context, analytics and reports.

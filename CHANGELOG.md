@@ -1,5 +1,14 @@
 # Release notes
 
+## v2.2.0 · Advanced log search and threat hunting
+
+- Search retained Wazuh and TCP cases by date, priority, level, source, rule, state, ATT&CK technique and indicator.
+- Select a date on the activity timeline, inspect event history and save private filter sets.
+- Load selected fields for matching alerts in the current manager log window on demand.
+- Download all matching summaries as CSV or JSON. Indicator values and extra fields require explicit inclusion.
+
+See docs/Threat-Hunting.md for search boundaries, sample hunts and upgrade instructions.
+
 ## v2.1.0 · Intelligent alert correlation and risk scoring
 
 - Rank active investigations with explainable scores from 0 to 100. Preserve original cases, priorities and history.

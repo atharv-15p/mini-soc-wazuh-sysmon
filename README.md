@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Intelligent alert correlation and risk scoring · v2.1.0
+## Advanced log search and threat hunting · v2.2.0
+
+Search retained events by UTC date, rule, priority, ATT&CK technique or indicator. Load recent Wazuh fields on demand, save private searches and export filtered case summaries. [Try three example hunts](docs/Threat-Hunting.md#three-starting-hunts).
+
+![Threat hunting with synthetic cases and an interactive timeline](assets/screenshots/hunt.png)
+
+## Intelligent alert correlation and risk scoring
 
 Review active investigations in score order. Expand repeated low-risk dashboard connections into a timeline, inspect the points behind each score and track false positives by rule. [Read the scoring model and upgrade guide](docs/Risk-Scoring.md).
 

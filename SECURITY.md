@@ -1,5 +1,7 @@
 # Lab safety and data handling
 
+Saved hunts can contain private identifiers. The optional manager lookup returns selected event fields to the authorized browser tab. Reload to clear them. CSV and JSON downloads may be outside the project. Keep them private and review the [export scope](docs/Threat-Hunting.md#save-and-export) before sharing.
+
 The optional [local dashboard](docs/Dashboard.md#local-security-and-shutdown) creates a private Launch.html file inside evidence. Treat it as a credential. Anyone with the key can view case data, submit updates and download reports. Keep this single-user server on loopback and protect both the project directory and downloaded PDFs.
 
 Use a clean Windows lab endpoint that you control. Review the scripts before granting administrator privileges. The endpoint installer adds two persistent services and restricts log collection for this exercise. The stack uses upstream example credentials and publishes ports only on loopback. Other users and processes on the same machine may still reach them. Do not expose these services to a network.

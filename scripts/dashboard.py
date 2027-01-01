@@ -9,8 +9,14 @@ import re
 import secrets
 import threading
 
+if __package__:
+    from . import hunt
+else:
+    import hunt
+
 WEB = Path(__file__).with_name("web")
 FILES = {"/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
+         "/hunt.js": ("hunt.js", "text/javascript"),
          "/app.js": ("app.js", "text/javascript")}
 
 
@@ -43,6 +49,7 @@ def snapshot(db, folder, ir, demo):
                       re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
     ranking = ir.risk.evaluate(data.values())
     return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
+                hunts=hunt.saved(db),
                 mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
                 status=ir.health(folder), stamp=ir.now())
 
@@ -98,6 +105,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(request, dict):
                     return self.send(400, "Invalid request")
                 with closing(ir.database(folder)) as db:
+                    if self.path == "/hunt":
+                        try:
+                            return self.send(200, hunt.change(db, request))
+                        except (ValueError, KeyError, TypeError):
+                            return self.send(400, "Check the hunt name, filters and dates.")
+                    if self.path == "/context":
+                        if srv.demo:
+                            return self.send(403, "Live lookup is disabled for demo cases.")
+                        try:
+                            return self.send(200, hunt.context(db, ir))
+                        except (OSError, ir.subprocess.SubprocessError):
+                            return self.send(503, "Wazuh unavailable. Stored cases are still searchable.")
                     if self.path == "/transition":
                         ticket, state, note = request["id"], request["state"], request["note"]
                         if type(ticket) is not int or not isinstance(note, str) or not isinstance(state, str):

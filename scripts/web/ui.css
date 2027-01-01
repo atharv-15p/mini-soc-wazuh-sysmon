@@ -50,6 +50,18 @@ dialog::backdrop{background:#010918a8}dialog h2{font-size:23px;margin:20px 0 6px
 dialog li{padding:0 0 16px 6px;white-space:pre-wrap}dialog ol{padding-left:20px}
 dialog textarea,dialog select{display:block;width:100%;margin:7px 0 15px}
 #error,.error{color:#ffb0a1;margin-bottom:15px}
+.hfields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:18px 0}
+.hfields label{font-size:12px;color:var(--dim);min-width:0}
+.hfields :is(input,select){width:100%;color:var(--ink);margin-top:5px;font-size:14px;min-height:42px}
+.hfields label:nth-child(-n+2){grid-column:span 2}
+.htools{border-top:1px solid var(--line);padding-top:16px}.htools select{max-width:240px}
+.hbars{display:flex;overflow:auto;gap:8px;margin:12px 0}
+.hbars button{flex:1;max-width:115px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:4px;background:#0a1b2c;font-size:12px;color:var(--dim);border-color:transparent}
+.hbars button:hover{border-color:var(--mint)}.hbars i{height:3px;width:100%;min-width:18px;max-width:46px;background:var(--mint);border-radius:4px 4px 0 0}
+.hbars b{color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+@media(max-width:1200px){.hfields{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:820px){.hfields{grid-template-columns:repeat(2,minmax(0,1fr))}.hfields input{min-width:0;padding:7px}}
+@media(max-width:460px){.hfields{grid-template-columns:1fr}.hfields label:nth-child(-n+2){grid-column:span 1}}
 .single,.bundle{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:14px 0}
 .bundle summary{cursor:pointer;list-style:none}.bundle summary:hover b,.bundle[open] summary b{color:var(--mint)}
 .bundle summary:before{content:"＋";float:left;margin:2px 12px 0 0;color:var(--mint)}.bundle[open] summary:before{content:"−"}

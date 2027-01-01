@@ -58,6 +58,8 @@ def database(folder):
         ticket INTEGER PRIMARY KEY, origin INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS event_times (
         ticket INTEGER PRIMARY KEY, occurred TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS hunts (
+        name TEXT PRIMARY KEY COLLATE NOCASE, filters TEXT NOT NULL);
     """)
     return db
 

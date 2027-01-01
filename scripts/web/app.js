@@ -13,7 +13,8 @@ const paths=[
 "M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"];
 const icon=i=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>';
 paths[9]="M2 12h4l3-8 5 16 3-8h5";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue"];
+paths[10]="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6";
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -108,7 +109,8 @@ function filter(){
 }
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
- $("nav").innerHTML=[0,6,1,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i===6?9:i)+esc(pages[i])+'</button>').join("");
+ $("nav").innerHTML=[0,6,1,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i===6?9:i===7?10:i)+esc(pages[i])+'</button>').join("");
+ if(page===7)hunt.render();
  $("h1").textContent=page?pages[page]:"Operations overview";
  const cases=data.cases,w=data.windows[days];
  if(page===0)view.innerHTML=charts()+queue(true);
@@ -135,6 +137,7 @@ function detail(id){
  $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
  (c.next.length?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
  const risk=c.risk;
+ hunt.context(c);
  const factors=risk.factors.map(([label,n])=>pair(esc(label),"+"+n)).join("");
  const note=c.rule?'<p>'+risk.recent+' events in the trailing ten minutes · '+risk.volume+' that UTC day</p><p>Prior seven-day mean: '+(risk.baseline===null?'Insufficient history':risk.baseline+' per day')+'</p>':'';
  $("#detail h3").insertAdjacentHTML("beforebegin",'<div class="explain"><div class="line"><b>Risk factors</b>'+score(risk)+'</div>'+factors+note+'<small>Maximum score 100 · original priority preserved</small></div>');
