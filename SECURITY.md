@@ -10,6 +10,8 @@ Use a clean Windows lab endpoint that you control. Review the scripts before gra
 
 The [Posture dashboard](docs/Posture.md) displays software versions, endpoint names and review notes to all dashboard roles. Restrict the evidence database, backups and screenshots. The manager uses its existing indexer identity for fixed read requests. Keep the Docker host and manager configuration private.
 
+[Compliance](docs/Compliance.md) reports can reveal host configuration and policy gaps. All signed-in dashboard roles can read and export the assessment. Keep reports, the local evidence database and the agent configuration backup private. The dashboard displays guidance as text and never executes it.
+
 ## Before sharing files
 
 The optional [threat intelligence watcher](docs/Threat-Intelligence.md) compares public remote IPs across established Windows TCP connections, including applications outside the lab. It retains matching addresses in the local database and dashboard. Daily feed downloads contact raw.githubusercontent.com over HTTPS without sending observed indicators. Keep the entire evidence folder private, including watchlists and feed data.

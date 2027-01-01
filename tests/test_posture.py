@@ -70,6 +70,15 @@ class PostureTests(unittest.TestCase):
         self.save(self.item)
         self.assertIsNone(self.row()["score"])
 
+    def test_unrated_wazuh_marker(self):
+        self.item["vulnerability"]["score"] = dict(base=-1.0, version="-")
+        self.save(self.item)
+        self.assertIsNone(self.row()["score"])
+        self.assertEqual(self.row()["scale"], "")
+        self.item["vulnerability"]["score"]["version"] = "3.1"
+        with self.assertRaises(ValueError):
+            self.save(self.item)
+
     def test_invalid_update(self):
         self.save(self.item)
         for note in ("", " "*2, "x"*501, None):

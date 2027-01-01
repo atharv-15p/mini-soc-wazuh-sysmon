@@ -23,6 +23,7 @@ jobs:
           node --check scripts/web/account.js
           node --check scripts/web/cases.js
           node --check scripts/web/posture.js
+          node --check scripts/web/compliance.js
           node --check scripts/web/hunt.js
           node --check scripts/web/soar.js
           node --check scripts/web/anomaly.js

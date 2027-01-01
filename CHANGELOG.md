@@ -1,5 +1,13 @@
 # Release notes
 
+## v2.9.0 · Security compliance and configuration management
+
+- Treat Wazuh's missing score marker as Unrated so an unscored record cannot interrupt the Posture import.
+- Add an optional Windows assessment profile with a backup and restore command.
+- Show Wazuh benchmark results, framework mappings and guidance for the local MiniSOC-Win agent.
+- Compare consecutive assessments of the same policy, preserve the latest 30 reports and flag stale data.
+- Export filtered checks as CSV from the authenticated dashboard. See docs/Compliance.md for scope and limitations.
+
 ## v2.8.0 · Vulnerability management and security posture assessment
 
 - Add the Posture dashboard with endpoint inventory coverage, severity distribution, reported CVSS scores and a searchable remediation queue.

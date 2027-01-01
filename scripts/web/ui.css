@@ -112,3 +112,9 @@ header,.tools{flex-wrap:wrap}
 #finding [role=alert]{color:#ff818c}
 #finding article{overflow-wrap:anywhere}
 #phost{max-width:100%}
+
+.assessment{padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.assessment summary{cursor:pointer}
+.assessment summary b{color:var(--mint);margin:0 7px}
+.assessment p{white-space:pre-wrap}
+.assessment small{display:block;margin:12px 0;color:var(--blue)}

@@ -35,7 +35,7 @@ const posture=(()=>{
     const status=!p.fresh?"Verify data":!p.packages[h]?"Inventory missing":state!=="Active"&&!data.demo?"Check connection":count?"Review findings":"No findings reported";
     return '<button class="coverage" data-device="'+esc(h)+'"><b>'+esc(h)+'</b> · '+esc(state)+'<br><small>'+(p.packages[h]||"No")+' package records · '+count+' findings</small><br>'+status+'</button>';
    }).join("")||'<p>No endpoint records.</p>')+
-   '<small>Configuration checks are outside this view. The default lab profile disables SCA.</small></article></div>'+
+   '<small>Open Compliance for configuration checks. Assessments require the optional agent profile.</small></article></div>'+
    '<article class="block"><div class="line"><h2>Remediation queue</h2><button id="archived">'+(archive?"Show reported":"No longer reported")+'</button></div>'+
    '<div class="wrap"><input id="pquery" aria-label="Find CVE or package" placeholder="CVE or package" value="'+esc(query)+'">'+
    '<select id="phost" aria-label="Endpoint"><option value="">All endpoints</option>'+opts(hosts)+'</select>'+

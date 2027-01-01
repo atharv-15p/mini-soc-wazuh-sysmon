@@ -75,6 +75,9 @@ def normalize(item):
         severity = "unknown"
     score = v.get("score") or {}
     base = score.get("base")
+    if base == -1 and score.get("version") == "-":
+        base = None
+        score = {}
     if base is not None and (type(base) not in (int, float) or not 0 <= base <= 10):
         raise ValueError("Unexpected score")
     return (host, cve, package, clean(p.get("version", "")), clean(p.get("architecture", "")),

@@ -16,6 +16,8 @@ See the [Case desk](Case-Management.md) for analyst assignments, comments, deadl
 
 Use [Posture](Posture.md) for reported CVEs, package counts and remediation history.
 
+Use [Compliance](Compliance.md) for the Windows benchmark, configuration drift and CSV reports.
+
 ## Open an enabled dashboard
 
 From the repository root, use PowerShell on the Windows laptop.

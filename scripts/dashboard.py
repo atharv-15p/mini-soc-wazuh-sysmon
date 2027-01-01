@@ -15,7 +15,8 @@ else:
     import hunt, access
 
 WEB = Path(__file__).with_name("web")
-FILES = {"/posture.js": ("posture.js", "text/javascript"),
+FILES = {"/compliance.js": ("compliance.js", "text/javascript"),
+         "/posture.js": ("posture.js", "text/javascript"),
          "/cases.js": ("cases.js", "text/javascript"),
          "/account.js": ("account.js", "text/javascript"), "/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
          "/anomaly.js": ("anomaly.js", "text/javascript"),
@@ -107,6 +108,9 @@ class Handler(BaseHTTPRequestHandler):
                     if user["role"] != "admin":
                         return self.send(403, "Administrator required.")
                     return self.send(200, auth.directory())
+                if self.path == "/compliance":
+                    with closing(ir.database(folder)) as db:
+                        return self.send(200, ir.compliance.snapshot(db))
                 if self.path == "/api":
                     with closing(ir.database(folder)) as db:
                         return self.send(200, dict(snapshot(db, folder, ir, srv.demo), user=user,

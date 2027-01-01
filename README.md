@@ -10,7 +10,13 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Vulnerability management and security posture assessment · v2.8.0
+## Security compliance and configuration management · v2.9.0
+
+Open **Compliance** to compare Windows benchmark results, review Wazuh guidance and export selected checks. The optional assessment profile preserves a backup and leaves remediation decisions to the analyst. [Enable assessments and interpret drift](docs/Compliance.md).
+
+![Compliance dashboard with two fictional training assessments](assets/screenshots/compliance.png)
+
+## Vulnerability management and security posture assessment
 
 Open **Posture** to review Wazuh-reported CVEs, compare package inventory coverage across endpoints and document remediation decisions. [Read the workflow and coverage limits](docs/Posture.md).
 

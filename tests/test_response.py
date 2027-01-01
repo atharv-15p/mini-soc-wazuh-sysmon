@@ -145,7 +145,7 @@ class ResponseTests(unittest.TestCase):
         args = SimpleNamespace(auto=True, notify=None)
         with patch.object(ir, "live", side_effect=[OSError(), list(ir.sample())]), \
                 patch.object(ir.time, "sleep", side_effect=tick):
-            with patch.object(ir.posture, "refresh", return_value="Posture unavailable"):
+            with patch.object(ir.posture, "refresh", return_value="Posture unavailable"), patch.object(ir.compliance, "refresh", return_value="Compliance unavailable"):
                 ir.watch(self.db, self.folder, False, args)
         self.assertEqual(states, ["retrying", "running"])
         self.assertIn("stopped", ir.health(self.folder))

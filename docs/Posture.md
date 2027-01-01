@@ -14,7 +14,7 @@ Start the [lab](Setup.md) and [dashboard watcher](Dashboard.md). Run `python scr
 
 This view assesses connected agents, package inventory availability and existing Wazuh findings. It displays Wazuh severity, base score and score version as supplied. Missing scores appear as Unrated. Package totals count indexed rows, which can include multiple versions. A finding is grouped by agent ID and name, CVE, package name, version and architecture.
 
-The default [endpoint configuration](../config/endpoint.xml) schedules inventory every 12 hours and disables Security Configuration Assessment (SCA). This release leaves those settings unchanged. It does not evaluate security benchmarks, calculate an overall compliance percentage, run additional scans or install patches. An active connection and a recent import cannot guarantee that endpoint data is current.
+The default [endpoint configuration](../config/endpoint.xml) schedules inventory every 12 hours and disables Security Configuration Assessment (SCA). This release leaves those settings unchanged. Use the separate [Compliance view](Compliance.md) for the optional Windows benchmark. The Posture view does not evaluate security benchmarks, calculate an overall compliance percentage, run additional scans or install patches. An active connection and a recent import cannot guarantee that endpoint data is current.
 
 ## Review permissions
 

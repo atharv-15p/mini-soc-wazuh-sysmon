@@ -38,6 +38,18 @@ class DashboardTests(unittest.TestCase):
         finally:
             client.close()
 
+    def test_compliance_report(self):
+        self.assertEqual(self.request("/compliance", auth=False)[0], 401)
+        self.assertIsNone(json.loads(self.request("/compliance")[1]))
+        db = ir.database(self.folder)
+        ir.compliance.refresh(db, ir.now(), True)
+        db.close()
+        self.create_session("viewer")
+        code, payload = self.request("/compliance")
+        self.assertEqual(code, 200)
+        self.assertEqual(len(json.loads(payload)["rows"]), 5)
+        self.assertEqual(self.request("/compliance", {})[0], 404)
+
     def test_private_api(self):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
         self.assertEqual(self.request("/api", auth=False)[0], 401)

@@ -19,7 +19,7 @@ if __package__:
     from . import soar
     from . import analytics
     from . import anomaly
-    from . import dashboard, fleet, collaboration, posture
+    from . import dashboard, fleet, collaboration, posture, compliance
 else:
     import intelligence as ti
     import techniques
@@ -27,7 +27,7 @@ else:
     import soar
     import analytics
     import anomaly
-    import dashboard, fleet, collaboration, posture
+    import dashboard, fleet, collaboration, posture, compliance
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -79,6 +79,7 @@ def database(folder):
     fleet.initialize(db)
     collaboration.initialize(db)
     posture.initialize(db)
+    compliance.initialize(db)
     return db
 
 
@@ -297,13 +298,15 @@ def watch(db, folder, demo, args):
     model_status = ""
     posture_status = ""
     next_posture = 0
+    compliance_status = ""
+    next_compliance = 0
     server = None
     ui_status = ""
 
     def heartbeat(state):
         atomic_write(folder / "health.json", json.dumps(dict(
             state=state, checked=now(), success=last, failures=failures,
-            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status + model_status + posture_status)))
+            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status + model_status + posture_status + compliance_status)))
 
     try:
         while not stop.exists():
@@ -340,6 +343,13 @@ def watch(db, folder, demo, args):
             else:
                 summary += " | TCP off"
             overdue = escalate(db) if args.auto else []
+            if time.monotonic() >= next_compliance:
+                try:
+                    assessment = compliance.refresh(db, now(), demo)
+                except sqlite3.Error:
+                    assessment = "Compliance unavailable"
+                compliance_status = " | " + assessment
+                next_compliance = time.monotonic() + (300 if "unavailable" in assessment else 900)
             if time.monotonic() >= next_posture:
                 try:
                     result = posture.demo(db, now()) if demo else posture.refresh(db, now())
