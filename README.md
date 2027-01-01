@@ -10,6 +10,15 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
+## Unified SOC management dashboard · v2.0.0
+
+Investigate a Wazuh alert, review related indicators, update the case and download an operations report from one local web app. The dashboard runs inside the existing watcher. [Open the dashboard guide](docs/Dashboard.md) or [try the offline demo](docs/Dashboard.md#try-it-without-docker).
+
+![Unified operations overview with synthetic cases](assets/screenshots/unified.png)
+
+<details>
+<summary>Monitoring capabilities and earlier releases</summary>
+
 The Windows agent forwards selected Security, Application, Sysmon and Microsoft Defender events to a local Wazuh stack. It also monitors a dedicated folder for changes and inventories hardware, Windows updates and installed software.
 
 **[Advanced SOC analytics and reporting · v1.9.0](docs/Analytics.md)** compares daily and weekly volumes, priorities, closure outcomes and response times. The watcher saves a local PDF each UTC day. [View a synthetic report](assets/demo/analytics-sample.pdf).
@@ -27,6 +36,8 @@ The Windows agent forwards selected Security, Application, Sysmon and Microsoft 
 **[Enhanced endpoint monitoring · v1.3.0](docs/Endpoint-Monitoring.md)** documents the existing event channels, inventory, file monitoring and prior live validation.
 
 **Original process test** — Four Sysmon records, three matching custom alerts and zero custom alerts for the control. Each positive match was verified by process GUID. The screenshots, diagram and demo document this original exercise.
+
+</details>
 
 **Contents** · [Architecture](#architecture) · [Demo](#demo-and-screenshots) · [Results](#detection-results) · [Run the lab](#reproduce-the-test) · [Roadmap](#roadmap)
 

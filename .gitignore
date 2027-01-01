@@ -1,5 +1,7 @@
 .lab/
 evidence/
+Launch.html
+dashboard.enabled
 *.sqlite3*
 *.pem
 *.key

@@ -16,10 +16,12 @@ if __package__:
     from . import intelligence as ti
     from . import techniques
     from . import analytics
+    from . import dashboard
 else:
     import intelligence as ti
     import techniques
     import analytics
+    import dashboard
 
 ROOT = Path(__file__).resolve().parents[1] / "evidence"
 TITLES = dict(enumerate([
@@ -258,14 +260,27 @@ def watch(db, folder, demo, args):
     failures = 0
     summary = ""
     report_status = ""
+    server = None
+    ui_status = ""
 
     def heartbeat(state):
         atomic_write(folder / "health.json", json.dumps(dict(
             state=state, checked=now(), success=last, failures=failures,
-            automatic=args.auto, pid=os.getpid(), intel=summary + report_status)))
+            automatic=args.auto, pid=os.getpid(), intel=summary + report_status + ui_status)))
 
     try:
         while not stop.exists():
+            try:
+                enabled = (folder / "dashboard.enabled").exists()
+                if enabled and not server:
+                    server = dashboard.Dashboard(folder, sys.modules[__name__], demo)
+                elif not enabled and server:
+                    server.stop()
+                    server = None
+                ui_status = " | Dashboard ready" if server else ""
+            except OSError:
+                server = None
+                ui_status = " | Dashboard unavailable"
             warning = ti.maintain(folder) if not demo else ""
             intel = ti.snapshot(folder)
             summary = intel[2] + warning
@@ -307,6 +322,9 @@ def watch(db, folder, demo, args):
                 time.sleep(1)
     finally:
         try:
+            if server:
+                server.stop()
+                ui_status = ""
             heartbeat("stopped")
             render(db, folder, demo)
         finally:
@@ -400,6 +418,8 @@ def main():
     sub.add_parser("stop")
     sub.add_parser("drill")
     sub.add_parser("report")
+    ui = sub.add_parser("dashboard")
+    ui.add_argument("operation", choices=["enable", "disable", "open"])
     control = sub.add_parser("intel")
     control.add_argument("operation", choices=["enable", "disable", "refresh", "status", "tcp-off"])
     sync.add_argument("--notify", choices=RANK, help="Minimum priority for Windows alerts")
@@ -411,6 +431,21 @@ def main():
     edit.add_argument("--outcome", choices=OUTCOMES)
     args = parser.parse_args()
     folder = ROOT / ("response-demo" if args.demo else "response")
+    if args.action == "dashboard":
+        folder.mkdir(parents=True, exist_ok=True)
+        flag = folder / "dashboard.enabled"
+        if args.operation == "open":
+            launch = folder / "Launch.html"
+            if not launch.exists():
+                sys.exit("Enable the dashboard and start the watcher first.")
+            os.startfile(launch)
+        elif args.operation == "enable":
+            flag.touch()
+            print("Dashboard enabled for the next watcher pass.")
+        else:
+            flag.unlink(missing_ok=True)
+            print("Dashboard will stop on the next watcher pass.")
+        return
     if args.action == "intel":
         if args.demo:
             parser.error("Feed settings apply to live monitoring only.")

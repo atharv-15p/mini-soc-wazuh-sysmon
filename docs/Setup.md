@@ -1,5 +1,7 @@
 # Setup and validation
 
+For the [unified SOC dashboard](Dashboard.md), use the offline demo or enable the local server after setting up the watcher.
+
 For v1.9 reporting, [install the PDF dependency and configure analytics](Analytics.md#setup) before starting the watcher.
 
 For existing deployments, follow the [v1.8 rule deployment and verification steps](Detection-Engineering.md#deploy-and-verify).

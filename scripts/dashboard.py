@@ -1,0 +1,146 @@
+"""Optional local dashboard hosted by the existing watcher."""
+from contextlib import closing
+from datetime import datetime, timezone
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import re
+import secrets
+import threading
+
+WEB = Path(__file__).with_name("web")
+FILES = {"/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
+         "/app.js": ("app.js", "text/javascript")}
+
+
+def snapshot(db, folder, ir, demo):
+    data = {}
+    db.execute("BEGIN")
+    try:
+        for r in db.execute("SELECT * FROM cases ORDER BY id DESC"):
+            ticket = r["id"]
+            data[ticket] = dict(r, title=ir.TITLES.get(r["rule"], "TCP peer match"),
+                                technique=ir.techniques.MAPPING.get(r["rule"]), history=[], hits=[],
+                                next=ir.STATES[r["state"]])
+        for row in db.execute("SELECT ticket,stamp,state,note FROM history ORDER BY id"):
+            data[row[0]]["history"].append(row[1:])
+        for row in db.execute("SELECT ticket,source,indicator FROM matches"):
+            data[row[0]]["hits"].append(row[1:])
+        for ticket, origin in db.execute("SELECT ticket,origin FROM sequences"):
+            data[ticket]["origin"] = origin
+        rows = ir.analytics.records(db)
+    finally:
+        db.rollback()
+    now = datetime.now(timezone.utc)
+    windows = {}
+    for days in ir.analytics.WINDOWS:
+        stats = ir.analytics.summarize(rows, now, days)
+        windows[days] = dict(metrics=ir.analytics.metrics(stats), daily=ir.analytics.buckets(stats, 1),
+                             weekly=ir.analytics.buckets(stats, 7), priority=stats["severity"],
+                             outcomes=stats["outcomes"], start=str(stats["start"]), end=str(now.date()))
+    reports = sorted((p.name for p in folder.glob("report-*.pdf") if
+                      re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
+    return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo,
+                mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
+                status=ir.health(folder), stamp=ir.now())
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send(self, code, data, mime="application/json"):
+        if mime == "application/json":
+            data = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
+                         "style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
+                         "frame-ancestors 'none'; form-action 'none'")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        srv = self.server
+        if self.headers.get("Host") != srv.host:
+            return self.send(403, "Invalid host")
+        origin = self.headers.get("Origin")
+        if origin is not None and origin != srv.url:
+            return self.send(403, "Invalid origin")
+        if self.command == "GET" and self.path in FILES:
+            name, mime = FILES[self.path]
+            return self.send(200, (WEB / name).read_bytes(), mime + "; charset=utf-8")
+        if not hmac.compare_digest(self.headers.get("Authorization", "").encode(), srv.key):
+            return self.send(401, "Reopen the private dashboard launcher.")
+        ir, folder = srv.ir, srv.folder
+        try:
+            if self.command == "GET":
+                if self.path == "/api":
+                    with closing(ir.database(folder)) as db:
+                        return self.send(200, snapshot(db, folder, ir, srv.demo))
+                if re.fullmatch(r"/report-\d{4}-\d\d-\d\d.pdf", self.path):
+                    file = folder / self.path[1:]
+                    if file.is_file() and not file.is_symlink():
+                        return self.send(200, file.read_bytes(), "application/pdf")
+            elif self.command == "POST":
+                if origin != srv.url or self.headers.get("Content-Type") != "application/json":
+                    return self.send(403, "Same-origin JSON required.")
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= size <= 8192:
+                    return self.send(400, "Invalid request size")
+                request = json.loads(self.rfile.read(size))
+                if not isinstance(request, dict):
+                    return self.send(400, "Invalid request")
+                with closing(ir.database(folder)) as db:
+                    if self.path == "/transition":
+                        ticket, state, note = request["id"], request["state"], request["note"]
+                        if type(ticket) is not int or not isinstance(note, str) or not isinstance(state, str):
+                            return self.send(400, "Invalid case data")
+                        ir.transition(db, ticket, state, note, request.get("outcome") or None)
+                        return self.send(200, True)
+                    if self.path == "/report":
+                        path = ir.analytics.generate(db, folder, srv.demo, ir.atomic_write, force=True)
+                        return self.send(200, path.name)
+            return self.send(404, "Unavailable")
+        except (ValueError, TypeError, OverflowError, KeyError):
+            return self.send(400, "Check the current case state, note and closure outcome.")
+        except Exception:
+            return self.send(500, "Check local storage and reporting dependencies.")
+
+    do_POST = do_GET
+
+
+class Dashboard(ThreadingHTTPServer):
+    allow_reuse_address = False
+
+    def get_request(self):
+        sock, address = super().get_request()
+        sock.settimeout(10)
+        return sock, address
+
+    def __init__(self, folder, ir, demo):
+        super().__init__(("127.0.0.1", 0), Handler)
+        self.folder, self.ir, self.demo = folder, ir, demo
+        self.host = f"127.0.0.1:{self.server_port}"
+        self.url = "http://" + self.host
+        token = secrets.token_urlsafe(32)
+        self.key = ("Bearer " + token).encode()
+        self.launch = folder / "Launch.html"
+        try:
+            ir.atomic_write(self.launch, '<!doctype html><meta name="referrer" content="no-referrer">'
+                            f'<meta http-equiv="refresh" content="0;url={self.url}/#{token}">'
+                            f'<title>Mini SOC</title><a href="{self.url}/#{token}">Open Mini SOC</a>')
+            threading.Thread(target=self.serve_forever, daemon=True).start()
+        except Exception:
+            self.server_close()
+            raise
+
+    def stop(self):
+        self.shutdown()
+        self.server_close()
+        self.launch.unlink(missing_ok=True)

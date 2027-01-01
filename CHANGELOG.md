@@ -1,5 +1,14 @@
 # Release notes
 
+## v2.0.0 · Unified SOC management dashboard
+
+- Open six views in one local app for operations, incidents, threat intelligence, ATT&CK, analytics and PDF reports.
+- Search and filter incidents, review linked evidence, record decisions and close cases using the existing workflow.
+- Enable the dashboard through the Windows watcher. A private launcher opens a loopback session with a fresh key at each start.
+- Keep existing CLI commands, standalone reports and local case history.
+
+See docs/Dashboard.md for setup, the offline demo and safe shutdown. The release preview contains synthetic data only.
+
 ## v1.9.0 · Advanced SOC analytics and reporting
 
 - Explore 7, 28 and 84 days of case activity with daily and weekly charts, priorities, outcomes and top sources.

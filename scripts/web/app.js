@@ -1,0 +1,143 @@
+"use strict";
+const $=s=>document.querySelector(s), view=$("#view"), dialog=$("dialog");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const paths=[
+"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+"M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM12 7v5m0 4v.2",
+"M12 2a10 10 0 1 0 .1 0M2 12h20M12 2q-8 10 0 20 8-10 0-20",
+"M12 2l10 6-10 6L2 8zM2 13l10 6 10-6M2 17l10 6 10-6",
+"M3 3v18h18M8 16v-5M13 16V5M18 16V8",
+"M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h7",
+"M20 10a8 8 0 1 0 0 5M20 4v6h-6",
+"M12 2a10 10 0 1 0 .1 0M12 6v6l4 2",
+"M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"];
+const icon=i=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>';
+const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports"];
+const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
+const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
+const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
+const fmt=s=>new Date(s).toISOString().slice(0,19).replace("T"," ");
+const text=(s,attr)=>'<button class="text" '+attr+'>'+s+'</button>';
+const pair=(s,v)=>'<div class="pair"><span>'+s+'</span><b>'+v+'</b></div>';
+const opts=items=>items.map(i=>'<option value="'+esc(i)+'">'+title(i)+'</option>').join("");
+let page=0,days=28,weekly=false,query="",state="",severity="",data,busy=false;
+const key=location.hash.slice(1)||sessionStorage.getItem("key")||"";
+history.replaceState(null,"","/");
+sessionStorage.setItem("key",key);
+async function api(path,body,pdf=false){
+ const config={headers:{Authorization:"Bearer "+key}};
+ if(body){config.method="POST";config.headers["Content-Type"]="application/json";config.body=JSON.stringify(body)}
+ const res=await fetch(path,config);
+ if(!res.ok)throw Error(await res.json());
+ return pdf?res.blob():res.json();
+}
+function error(e){$("#error").hidden=false;$("#error").textContent=e.message}
+async function load(force=false){
+ if(busy)return;
+ busy=true;
+ try{
+  data=await api("/api");
+  $("#error").hidden=true;
+  $("#mode").textContent=data.demo?"Synthetic demo":"Security operations";
+  const ok=data.status.startsWith("Watcher running");
+  $("#live").textContent=data.demo?"Demo mode":ok?"Watcher running":"Check watcher";
+  $("#live").className=ok?"ok":"";
+  $("#footer").textContent="Updated "+fmt(data.stamp)+" UTC   ·   Refreshes every 30 seconds   ·   "+(data.demo?"Synthetic workspace":data.status);
+  if(force||(!dialog.open&&!view.querySelector("input:focus,select:focus")))render();
+ }catch(e){$("#live").textContent="Disconnected";$("#live").className="";error(e)}
+ finally{busy=false}
+}
+function table(rows){
+ return '<div class="table"><table><thead><tr><th>Case</th><th>Detection</th><th>Priority</th><th>Status</th><th>Observed · UTC</th></tr></thead><tbody>'+
+ rows.map(c=>'<tr><td><button data-case="'+c.id+'">#'+c.id+'</button></td><td><button data-case="'+c.id+'">'+esc(c.title)+'</button>'+(c.origin?" · DE-01":"")+'</td><td>'+pill(c.priority)+'</td><td>'+title(c.state)+'</td><td class="muted">'+fmt(c.observed)+'</td></tr>').join("")+
+ '</tbody></table></div>'+(rows.length?"":'<p class="empty">No cases in this selection.</p>');
+}
+function trend(w){
+ const series=weekly?w.weekly:w.daily,max=Math.max(4,Math.ceil(Math.max(...series.map(x=>x[1]))/4)*4);
+ const x=i=>36+i*524/Math.max(1,series.length-1), y=n=>192-164*n/max;
+ const line=series.map((v,i)=>(i?"L":"M")+x(i)+" "+y(v[1])).join(" ");
+ let svg='<svg class="chart" role="img" aria-label="Cases opened, peak '+Math.max(...series.map(x=>x[1]))+'" viewBox="0 0 590 226"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#60ebcd" stop-opacity=".35"/><stop offset="1" stop-color="#60ebcd" stop-opacity=".015"/></linearGradient></defs>';
+ for(let i=0;i<=4;i++)svg+='<path stroke="#24394e" d="M36 '+y(i*max/4)+'h524"/><text y="'+(y(i*max/4)+4)+'" x="4">'+i*max/4+'</text>';
+ svg+='<path fill="url(#fill)" d="'+line+' L'+x(series.length-1)+' 192H36Z"/><path stroke="#60ebcd" stroke-width="2.6" fill="none" stroke-linejoin="round" d="'+line+'"/>';
+ series.forEach(([d,n],i)=>{
+  svg+='<circle fill="#60ebcd" class="point" cx="'+x(i)+'" cy="'+y(n)+'" r="'+(series.length>31?2:4)+'"><title>'+d+' · '+n+' cases</title></circle>';
+  if(i%Math.ceil(series.length/5)===0)svg+='<text text-anchor="middle" x="'+x(i)+'" y="219">'+d+'</text>';
+ });
+ return '<article><div class="line"><h2>Case volume</h2><div class="segment"><button data-bin="d" class="'+(!weekly?"on":"")+'">Daily</button><button data-bin="w" class="'+(weekly?"on":"")+'">7-day groups</button></div></div><p class="muted">Cases opened · UTC</p>'+svg+'</svg></article>';
+}
+function donut(w){
+ let offset=0,total=w.metrics[0][1]*1;
+ const stops=priority.map((p,i)=>{const left=offset;offset+=(w.priority[p]||0)*100/(total||1);return colors[i]+" "+left+"% "+offset+"%"});
+ return '<article><h2>Priority distribution</h2><div class="ring" style="background:'+(total?'conic-gradient('+stops.join(",")+')':'#20374d')+'"><div><b>'+total+'</b><small>Cases</small></div></div><div class="keys">'+priority.map((p,i)=>'<div class="legend"><span><i class="dot" style="background:'+colors[i]+'"></i>'+title(p)+'</span><b>'+(w.priority[p]||0)+'</b></div>').join("")+'</div></article>';
+}
+function charts(){
+ const w=data.windows[days];
+ return '<div class="bar"><p>'+w.start+' &nbsp;–&nbsp; '+w.end+' · UTC</p><div class="segment">'+[7,28,84].map(n=>'<button data-days="'+n+'" class="'+(days===n?"on":"")+'">'+n+' days</button>').join("")+'</div></div>'+
+ '<div class="cards">'+w.metrics.slice(0,4).map(([k,v,n],i)=>'<article class="metric"><div class="line">'+k+icon([1,3,7,7][i])+'</div><strong>'+v+'</strong>'+n+'</article>').join("")+'</div><div class="grid">'+trend(w)+donut(w)+'</div>';
+}
+function filter(){
+ const rows=data.cases.filter(c=>(!state||state===c.state)&&(!severity||severity===c.priority)&&
+ [c.title,c.technique,c.origin?"DE-01":"",c.rule,"#"+c.id,c.outcome].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
+ $("#results").innerHTML=table(rows);
+}
+function render(){
+ $("nav").innerHTML=pages.map((p,i)=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i)+esc(p)+'</button>').join("");
+ $("h1").textContent=page?pages[page]:"Operations overview";
+ const cases=data.cases,w=data.windows[days];
+ if(page===0)view.innerHTML=charts()+'<article><div class="line"><h2>Recent incidents</h2>'+text("All incidents →",'data-page="1"')+'</div>'+table(cases.slice(0,6))+'</article>';
+ if(page===1){
+  view.innerHTML='<article><div class="wrap"><input aria-label="Search cases" id="q" placeholder="Search case, rule or technique" value="'+esc(query)+'"><select aria-label="Status" id="s"><option value="">All statuses</option>'+opts(["open","investigating","contained","recovered","closed"])+'</select><select id="p" aria-label="Priority"><option value="">All priorities</option>'+opts(priority)+'</select>'+text("Reset","data-reset")+'</div><div id="results"></div></article>';
+  $("#s").value=state;$("#p").value=severity;
+  $("#q").oninput=e=>{query=e.target.value;filter()};
+  $("#s").onchange=e=>{state=e.target.value;filter()};
+  $("#p").onchange=e=>{severity=e.target.value;filter()};filter();
+ }
+ if(page===2)view.innerHTML='<article class="block"><h2>Local intelligence</h2>'+data.status.split(" | ").slice(3).filter(s=>!s.startsWith("Report")&&!s.startsWith("Dashboard")).map(s=>'<p>'+esc(s)+'</p>').join("")+'<p>Indicator matches require review. No automatic blocking.</p></article><article><h2>Matched cases</h2>'+table(cases.filter(c=>c.hits.length))+'</article>';
+ if(page===3)view.innerHTML='<div class="split">'+Object.entries(data.mapping).map(([rule,id])=>{
+  const [name,tactics,scope]=data.catalog[id];
+  return '<article><span class="cap">'+esc(scope)+'</span><h2>'+esc(name)+'</h2><p>'+esc(tactics)+'</p><div class="line"><a rel="noreferrer" target="_blank" href="https://attack.mitre.org/techniques/'+id.replace(".","/")+'/">'+id+' ↗</a>'+text(cases.filter(c=>c.technique===id).length+' cases · '+rule,'data-search="'+id+'"')+'</div></article>';
+ }).join("")+'</div><article><h2>DE-01 · Account added to Administrators</h2><p>Same agent and account within ten minutes. Labels describe behavior and include lab exercises.</p>'+table(cases.filter(c=>c.origin))+'</article>';
+ if(page===4)view.innerHTML=charts()+'<div class="split"><article><h2>Outcomes</h2>'+["active","expected","false-positive","confirmed"].map(k=>pair(title(k),w.outcomes[k]||0)).join("")+'</article><article><h2>Timing definitions</h2>'+pair("Mean closure time",w.metrics[4][1])+'<p>MTTD measures Windows event to Wazuh alert. MTTR measures case opening to first manual action. Missing and reversed times are excluded.</p><p>Windows include today and lab exercises. Outcomes reflect current state.</p></article></div>';
+ if(page===5)view.innerHTML='<article><div class="line"><h2>Operations reports</h2><button class="primary" data-generate>'+icon(8)+'Generate PDF</button></div><p>28-day snapshots · UTC. Generating replaces today’s local PDF.</p>'+data.reports.map(name=>pair(esc(name),text("Download ↓",'data-pdf="'+name+'"'))).join("")+'</article>';
+}
+function detail(id){
+ const c=data.cases.find(c=>c.id===Number(id));if(!c)return;
+ $("#caseNo").textContent="Case #"+id;
+ $("#detail").innerHTML='<h2>'+esc(c.title)+'</h2>'+pill(c.priority)+' · '+title(c.state)+' '+esc(c.outcome)+pair("Source",c.rule?"Wazuh "+c.rule:"TCP snapshot")+pair("Observed UTC",fmt(c.observed))+pair("Event",esc(c.event))+(c.technique?pair("ATT&CK",esc(c.technique)):"")+(c.origin?text("Open creation case #"+c.origin,'data-case="'+c.origin+'"'):"")+c.hits.map(([s,i])=>pair(esc(s),esc(i))).join("")+'<h3>Timeline</h3><ol>'+c.history.map(([t,s,n])=>'<li><b>'+title(s)+'</b> · <small>'+fmt(t)+' UTC</small><p>'+esc(n)+'</p></li>').join("")+'</ol>'+
+ (c.next.length?'<form><label>Next status<select id="next">'+opts(c.next)+'</select></label><label id="result">Outcome<select id="outcome"><option value="">Choose outcome</option>'+opts(["expected","false-positive","confirmed"])+'</select></label><label>Investigation note<textarea required maxlength="500" rows="3" placeholder="Summarize evidence without personal data"></textarea></label><p class="error" role="alert"></p><button class="primary">Save update</button></form>':"");
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ if(!c.next.length)return;
+ $("form").insertAdjacentHTML("afterbegin","<p>Updates record your decisions in this queue only. They do not change the endpoint.</p>");
+ const change=()=>{$("#result").hidden=$("#next").value!=="closed";$("#outcome").required=!$("#result").hidden};
+ $("#next").onchange=change;change();
+ $("form").onsubmit=async e=>{
+  e.preventDefault();const btn=$("form button");btn.disabled=true;
+  try{await api("/transition",{id:c.id,state:$("#next").value,note:$("textarea").value,outcome:$("#result").hidden?null:$("#outcome").value});dialog.close();await load(true)}
+  catch(err){$(".error").textContent=err.message;btn.disabled=false}
+ };
+}
+async function download(name){
+ const blob=await api("/"+name,null,true),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const d=b.dataset;
+ if(b.id==="refresh")return load(true);
+ if(b.id==="dismiss")return dialog.close();
+ if(d.case)return detail(d.case);
+ if(d.page!==undefined){page=Number(d.page);query=state=severity="";window.scrollTo(0,0)}
+ else if("reset" in d||d.search){page=1;query=d.search||"";state=severity=""}
+ else if(d.days)days=Number(d.days);
+ else if(d.bin)weekly=d.bin==="w";
+ else if("generate" in d||d.pdf){
+  b.disabled=true;
+  try{const name=d.pdf||await api("/report",{});await download(name);await load(true)}
+  catch(err){error(err)}finally{b.disabled=false}
+  return;
+ }else return;
+ render();
+});
+$("#refresh").innerHTML=icon(6)+"Refresh";
+load(true);setInterval(()=>load(),30000);

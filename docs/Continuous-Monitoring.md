@@ -1,5 +1,7 @@
 # Automated incident response and continuous monitoring
 
+The [unified dashboard](Dashboard.md) is an optional part of the watcher. It uses the same queue and sign-in shortcut.
+
 The watcher refreshes the [analytics dashboard and daily PDF](Analytics.md) locally. Install the PDF dependency for scheduled exports.
 
 See [threat intelligence](Threat-Intelligence.md) for optional TCP matching and daily feed downloads. With this feature enabled, escalation follows case priority, including high-priority indicator matches regardless of original rule level.
