@@ -67,5 +67,5 @@ const desk=(()=>{
    finally{delete block.dataset.busy}
   };
  }
- return {render,detail:panel};
+ return {render,detail:panel,select:value=>{scope=value;owner='*'}};
 })();

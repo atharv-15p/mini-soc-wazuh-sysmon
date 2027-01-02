@@ -61,5 +61,5 @@ const soar=(()=>{
   }catch(err){error(err)}
   finally{working=false;b.disabled=false}
  });
- return {render};
+ return {render,review:()=>{filter='review'}};
 })();

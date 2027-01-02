@@ -10,7 +10,15 @@
 
 [Watch the process demo](assets/demo/demo.mp4) · [Latest release](https://github.com/atharv-15p/mini-soc-wazuh-sysmon/releases/latest) · [Setup guide](docs/Setup.md) · [Incident report](docs/Incident-Report.md)
 
-## Security compliance and configuration management · v2.9.0
+## Enterprise SOC Command Center · v3.0.0
+
+Start a shift with the active queue, first-response deadlines, endpoint connectivity, Wazuh findings and the latest local benchmark. Select a day to investigate case activity or download a one-page summary for a handoff.
+
+[Command center guide](docs/Command-Center.md) · [Sample executive briefing](assets/demo/briefing-sample.pdf) · [Dashboard sign-in](docs/Access.md)
+
+![Command center with synthetic workload, activity and coverage](assets/screenshots/command-center.png)
+
+## Security compliance and configuration management
 
 Open **Compliance** to compare Windows benchmark results, review Wazuh guidance and export selected checks. The optional assessment profile preserves a backup and leaves remediation decisions to the analyst. [Enable assessments and interpret drift](docs/Compliance.md).
 
@@ -68,7 +76,7 @@ Review active investigations in score order. Expand repeated low-risk dashboard 
 
 Investigate a Wazuh alert, review related indicators, update the case and download an operations report from one local web app. The dashboard runs inside the existing watcher. [Open the dashboard guide](docs/Dashboard.md) or [try the offline demo](docs/Dashboard.md#try-it-without-docker).
 
-![Unified operations overview with synthetic cases](assets/screenshots/unified.png)
+[See the original dashboard layout](assets/screenshots/unified.png).
 
 <details>
 <summary>Monitoring capabilities and earlier releases</summary>

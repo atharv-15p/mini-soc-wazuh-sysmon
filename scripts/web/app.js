@@ -20,7 +20,7 @@ paths[13]="M2 4h20v13H2zM8 21h8M12 17v4";
 paths[15]="M3 6h18v15H3zM8 6V3h8v3M3 12h18M10 11v3h4v-3";
 paths[16]="M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6";
 paths[17]="M5 4h14v17H5zM9 2h6v4H9zM8 13l3 3 5-6";
-const pages=["Overview","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account","Case desk","Posture","Compliance"];
+const pages=["Command center","Incidents","Intelligence","ATT&CK","Analytics","Reports","Risk queue","Threat hunting","SOAR","Anomalies","Endpoints","Account","Case desk","Posture","Compliance"];
 const priority=["critical","high","medium","low"],colors=["#ff818c","#ffb36c","#82baff","#60ebcd"];
 const title=s=>esc(s).replace(/^./,x=>x.toUpperCase());
 const pill=p=>'<span class="pill '+esc(p)+'">'+title(p)+'</span>';
@@ -44,6 +44,7 @@ async function load(force=false){
  busy=true;
  try{
   data=await api("/api");
+  center.observe(data.cases);
   account.show();
   $("#error").hidden=true;
   $("#mode").textContent=data.demo?"Synthetic demo":"Security operations";
@@ -116,6 +117,7 @@ function filter(){
 function render(){
  const expanded=Array.from(view.querySelectorAll("details[open]"),el=>el.dataset.bundle);
  $("nav").innerHTML=[0,12,10,13,14,6,9,1,8,7,2,3,4,5].map(i=>'<button data-page="'+i+'" class="'+(page===i?"on":"")+'">'+icon(i>=6?i+3:i)+esc(pages[i])+'</button>').join("");
+ $("main").classList.toggle("command",page===0);
  if(page===14)compliance.render();
  if(page===13)posture.render();
  if(page===12)desk.render();
@@ -124,9 +126,9 @@ function render(){
  if(page===9)anomaly.render();
  if(page===8)soar.render();
  if(page===7)hunt.render();
- $("h1").textContent=page?pages[page]:"Operations overview";
+ $("h1").textContent=pages[page];
  const cases=data.cases,w=data.windows[days];
- if(page===0)view.innerHTML=charts()+queue(true);
+ if(page===0)center.render();
  if(page===6)view.innerHTML=queue();
  view.querySelectorAll("details").forEach(el=>{el.open=expanded.includes(el.dataset.bundle)});
  if(page===1){
@@ -178,6 +180,8 @@ document.addEventListener("click",async e=>{
  if(b.id==="refresh")return load(true);
  if(b.id==="dismiss")return dialog.close();
  if(d.case)return detail(d.case);
+ if(d.scopeJump)desk.select(d.scopeJump);
+ if(d.reviewJump)soar.review();
  if(d.page!==undefined){if(page===10)editing=false;page=Number(d.page);query=state=severity="";window.scrollTo(0,0)}
  else if("reset" in d||d.search){page=1;query=d.search||"";state=severity=""}
  else if(d.days)days=Number(d.days);

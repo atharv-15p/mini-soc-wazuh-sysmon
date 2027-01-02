@@ -1,5 +1,12 @@
 # Release notes
 
+## v3.0.0 · Enterprise SOC Command Center
+
+- Make the command center the dashboard landing page with active workload, ranked case filters, review actions and source freshness.
+- Compare openings and closures by UTC event date across 7, 28 or 84 days. Select a day to inspect cases and track new arrivals since page load.
+- Export a one-page aggregate PDF briefing for the selected period. Include a fictional sample, dashboard screenshot and guide.
+- Preserve existing accounts, case history and loopback access. Restart the watcher and reopen the private launcher to upgrade.
+
 ## v2.9.0 · Security compliance and configuration management
 
 - Treat Wazuh's missing score marker as Unrated so an unscored record cannot interrupt the Posture import.

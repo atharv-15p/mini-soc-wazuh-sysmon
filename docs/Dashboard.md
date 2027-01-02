@@ -10,7 +10,7 @@ Use the [Risk queue](Risk-Scoring.md) to review active investigations in descend
 
 The dashboard runs inside the [monitoring watcher](Continuous-Monitoring.md). It reads the same SQLite queue used by the command line. One local workspace brings together monitoring, investigations, indicator matches, ATT&CK context, analytics and reports.
 
-![Dashboard with synthetic data](../assets/screenshots/unified.png)
+![Command center with synthetic data](../assets/screenshots/command-center.png)
 
 See the [Case desk](Case-Management.md) for analyst assignments, comments, deadlines and escalation review.
 
@@ -63,7 +63,7 @@ In a second terminal at the repository root, run `python scripts/response.py --d
 
 ## Investigate a case
 
-1. Open **Overview** and choose a 7, 28 or 84-day window. The trend and priority charts follow this selection. The risk panel shows up to four active investigations across the entire queue.
+1. Open the [Command center](Command-Center.md) and choose a 7, 28 or 84-day window. The daily chart and briefing use that window. Current workload covers all active cases.
 2. Choose **Incidents**. Search by case number, rule, title, outcome, technique or DE-01. Combine the search with status and priority filters. Select a number or title to review the timeline.
 3. Compare the event ID and timestamp with Wazuh. Review indicator matches and any linked account creation case. The **Intelligence** view includes exercise matches. **ATT&CK** links each technique to its cases and official description.
 4. Record a decision with a sanitized note. Start an open case with investigating. Close with an outcome when appropriate, or record containment and recovery before closure. These actions update the queue only. They never change endpoint accounts, devices or firewall rules.

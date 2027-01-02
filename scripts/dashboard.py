@@ -10,12 +10,14 @@ import secrets
 import threading
 
 if __package__:
-    from . import hunt, access
+    from . import hunt, access, command_center
 else:
-    import hunt, access
+    import hunt, access, command_center
 
 WEB = Path(__file__).with_name("web")
-FILES = {"/compliance.js": ("compliance.js", "text/javascript"),
+FILES = {"/center.js": ("center.js", "text/javascript"),
+         "/center.css": ("center.css", "text/css"),
+         "/compliance.js": ("compliance.js", "text/javascript"),
          "/posture.js": ("posture.js", "text/javascript"),
          "/cases.js": ("cases.js", "text/javascript"),
          "/account.js": ("account.js", "text/javascript"), "/": ("index.html", "text/html"), "/ui.css": ("ui.css", "text/css"),
@@ -44,19 +46,22 @@ def snapshot(db, folder, ir, demo):
         inventory = ir.fleet.snapshot(db)
         posture = ir.posture.snapshot(db)
         detection = ir.anomaly.snapshot(db)
+        now = datetime.now(timezone.utc)
+        assessment = command_center.benchmark(db, now)
     finally:
         db.rollback()
-    now = datetime.now(timezone.utc)
     windows = {}
     for days in ir.analytics.WINDOWS:
         stats = ir.analytics.summarize(rows, now, days)
-        windows[days] = dict(metrics=ir.analytics.metrics(stats), daily=ir.analytics.buckets(stats, 1),
+        windows[days] = dict(activity=command_center.activity(rows, now, days, ir.analytics.utc),
+                             metrics=ir.analytics.metrics(stats), daily=ir.analytics.buckets(stats, 1),
                              weekly=ir.analytics.buckets(stats, 7), priority=stats["severity"],
                              outcomes=stats["outcomes"], start=str(stats["start"]), end=str(now.date()))
     reports = sorted((p.name for p in folder.glob("report-*.pdf") if
                       re.fullmatch(r"report-\d{4}-\d\d-\d\d.pdf", p.name) and not p.is_symlink()), reverse=True)
     ranking = ir.risk.evaluate(data.values())
-    return dict(cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
+    command = command_center.summary(data.values(), inventory, posture, automation, detection, assessment)
+    return dict(command=command, cases=list(data.values()), windows=windows, reports=reports, demo=demo, ranking=ranking,
                 fleet=inventory, posture=posture, hunts=hunt.saved(db), soar=automation, anomaly=detection,
                 mapping=ir.techniques.MAPPING, catalog=ir.techniques.CATALOG,
                 status=ir.health(folder), stamp=ir.now())
@@ -108,6 +113,14 @@ class Handler(BaseHTTPRequestHandler):
                     if user["role"] != "admin":
                         return self.send(403, "Administrator required.")
                     return self.send(200, auth.directory())
+                brief = re.fullmatch(r"/briefing-(7|28|84)\.pdf", self.path)
+                if brief:
+                    with closing(ir.database(folder)) as db:
+                        report = snapshot(db, folder, ir, srv.demo)
+                    try:
+                        return self.send(200, command_center.briefing(report, int(brief[1])), "application/pdf")
+                    except ImportError:
+                        return self.send(503, "Install the report dependencies to generate a briefing.")
                 if self.path == "/compliance":
                     with closing(ir.database(folder)) as db:
                         return self.send(200, ir.compliance.snapshot(db))

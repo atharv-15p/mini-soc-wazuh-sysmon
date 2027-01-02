@@ -272,3 +272,51 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(row["history"][0][1], "second")
         self.assertEqual(row["stage"], "Planned")
         self.assertEqual(row["present"], 1)
+
+    def test_command_center_and_briefings(self):
+        self.assertEqual(self.request("/briefing-7.pdf", auth=False)[0], 401)
+        self.assertEqual(self.request("/briefing-10.pdf")[0], 404)
+        self.create_session("viewer")
+        data = json.loads(self.request("/api")[1])
+        summary = data["command"]
+        self.assertEqual((summary["active"], summary["urgent"], summary["unassigned"]), (3, 2, 3))
+        for field in ("online", "benchmark", "findings", "severe"):
+            self.assertIsNone(summary[field])
+        for days in (7, 28, 84):
+            series = data["windows"][str(days)]["activity"]
+            self.assertEqual(len(series), days)
+            self.assertEqual(sum(p[1] for p in series), 3)
+            code, body = self.request(f"/briefing-{days}.pdf")
+            self.assertEqual(code, 200)
+            self.assertTrue(body.startswith(b"%PDF"))
+        self.assertFalse(list(self.folder.glob("briefing-*.pdf")))
+
+    def test_command_center_stale_and_closed(self):
+        db = ir.database(self.folder)
+        ir.transition(db, 3, "investigating", "private test note")
+        ir.transition(db, 3, "closed", "test complete", "expected")
+        ir.posture.demo(db, ir.now())
+        ir.compliance.refresh(db, ir.now(), True)
+        with db:
+            db.execute("UPDATE posture_sync SET available=0")
+            db.execute("UPDATE assessment_sync SET available=0")
+        db.close()
+        data = json.loads(self.request("/api")[1])
+        summary = data["command"]
+        self.assertEqual(summary["active"], 2)
+        self.assertEqual(summary["urgent"], 1)
+        self.assertEqual(summary["findings"], 3)
+        self.assertFalse(summary["postureFresh"])
+        self.assertFalse(summary["benchmark"]["fresh"])
+        self.assertEqual(summary["benchmark"]["score"], 50)
+        self.assertEqual(sum(p[2] for p in data["windows"]["7"]["activity"]), 1)
+        self.assertNotIn("private test note", json.dumps(summary))
+
+    def test_activity_counts_closures_by_utc_day(self):
+        from datetime import datetime, timezone
+        now = datetime(2027, 1, 12, 16, tzinfo=timezone.utc)
+        rows = [dict(opened="2026-11-01T00:00:00Z", closed="2027-01-06T01:00:00Z"),
+                dict(opened="2027-01-07T02:00:00+05:30", closed="2027-01-13T00:00:00Z")]
+        result = ir.dashboard.command_center.activity(rows, now, 7, ir.analytics.utc)
+        self.assertEqual(result[0], ["2027-01-06", 1, 1])
+        self.assertEqual(sum(x+y for _, x, y in result), 2)
